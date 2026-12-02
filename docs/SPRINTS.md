@@ -1,0 +1,78 @@
+# Plan des sprints Droply
+
+## Règle de travail
+
+Un seul sprint à la fois. Copilot doit inspecter le dépôt, proposer un plan, attendre l'approbation explicite, implémenter uniquement le sprint approuvé, lancer les tests, présenter les résultats et s'arrêter. Il ne commence jamais le sprint suivant de sa propre initiative.
+
+## Sprint 0 — Reconnaissance et préparation
+
+- Lire l'architecture backend fournie.
+- Inspecter le scaffold réel et les versions.
+- Identifier les commandes d'installation, de lancement et de test.
+- Vérifier le monorepo sans déplacer les dossiers existants.
+- Proposer les changements minimaux et attendre validation.
+
+Critère : plan validé et commandes locales documentées.
+
+## Sprint 1 — Fondation frontend
+
+- Vérifier/configurer React, Vite, TypeScript, Tailwind et shadcn/ui selon le scaffold.
+- Créer la structure d'interface minimale et la navigation.
+- Construire les pages Accueil, Historique et Paramètres avec données simulées.
+- Responsive mobile et desktop.
+
+Critère : interface navigable sans backend, tests/build réussis.
+
+## Sprint 2 — API et analyse sécurisée
+
+- Endpoint de santé.
+- Validation stricte des URL.
+- Analyse des sources explicitement prises en charge.
+- Tests SSRF et tests de validation.
+
+Critère : API documentée et tests de sécurité ciblés réussis.
+
+## Sprint 3 — Options de téléchargement
+
+- Présenter uniquement les formats et options réellement disponibles.
+- Définir les limites de taille et de durée.
+- Gérer les sources non prises en charge.
+
+Critère : contrat API et UI cohérents.
+
+## Sprint 4 — Transfert temporaire
+
+- Implémenter un traitement compatible avec les limites Render Free.
+- Transférer le fichier au navigateur.
+- Nettoyer les fichiers temporaires.
+- Gérer erreurs, interruptions et limites de concurrence.
+
+Critère : test de bout en bout sur un contenu de test autorisé.
+
+## Sprint 5 — Historique IndexedDB
+
+- Ajouter une couche d'accès IndexedDB.
+- Enregistrer les métadonnées de chaque opération.
+- Afficher, rechercher, filtrer et supprimer les entrées.
+- Gérer les données locales indisponibles ou effacées.
+
+Critère : l'historique persiste après rechargement sur le même navigateur et n'est jamais envoyé à l'API.
+
+## Sprint 6 — PWA
+
+- Manifest et icônes.
+- Service worker / shell hors ligne.
+- Installation sur navigateurs ciblés.
+- Ne pas mettre en cache les fichiers privés ni les réponses de téléchargement.
+
+Critère : installation et navigation de base vérifiées sur appareils ciblés.
+
+## Sprint 7 — Qualité et déploiement
+
+- Tests frontend/backend.
+- Revue sécurité, CORS, limites et logs.
+- Documentation finale.
+- Déploiement Vercel Hobby et Render Free.
+- Test des réveils à froid et des interruptions.
+
+Critère : déploiement de démonstration documenté et limites visibles.

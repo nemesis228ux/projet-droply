@@ -1,0 +1,36 @@
+# Droply — Spécification produit
+
+## Objectif MVP
+
+Créer une application web responsive et installable permettant à l'utilisateur de soumettre une URL, d'analyser les options disponibles pour les sources autorisées, puis de récupérer un fichier lorsque l'opération est permise.
+
+## Utilisateurs
+
+MVP en mode invité. Aucun compte ni synchronisation cloud n'est nécessaire.
+
+## Fonctionnalités
+
+1. Accueil avec champ URL et validation.
+2. Analyse d'une URL et présentation des informations disponibles.
+3. Choix des formats/options réellement supportés par la source.
+4. Traitement et transfert du fichier avec états de progression lorsque techniquement disponibles.
+5. Page Historique accessible depuis la navigation.
+6. Historique local IndexedDB, avec recherche/filtre/suppression.
+7. PWA installable et shell de navigation disponible hors ligne.
+
+## Historique
+
+L'historique est une liste de métadonnées sur les opérations, pas une sauvegarde des fichiers vidéo. Il reste sur le navigateur et l'appareil qui l'a créé. Il n'est ni envoyé au backend, ni synchronisé.
+
+## Hors périmètre du MVP
+
+- Comptes et authentification.
+- Synchronisation entre appareils.
+- Historique cloud.
+- Stockage permanent des fichiers côté serveur.
+- Promesse de compatibilité avec toutes les plateformes.
+- Téléchargements illimités ou haute concurrence.
+
+## Contraintes
+
+Ne prendre en charge que les sources et usages autorisés. La disponibilité des formats, la taille maximale et les délais dépendent des capacités du service gratuit et des sources.
