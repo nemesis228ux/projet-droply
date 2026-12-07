@@ -25,7 +25,7 @@ export function UrlEntryForm({
 
   return (
     <form className="grid gap-2.5" onSubmit={handleSubmit}>
-      <label className="text-xs font-semibold text-[#27344a] dark:text-[#edf2fb]" htmlFor={id}>
+      <label className="text-base font-semibold text-[#27344a] dark:text-[#edf2fb]" htmlFor={id}>
         Lien du contenu
       </label>
       <div className="flex min-h-[50px] items-center gap-2.5 rounded-[10px] border border-[#dfe5ef] bg-white px-[13px] text-[#8290a5] transition focus-within:border-[#5685ef] focus-within:ring-4 focus-within:ring-[#5685ef]/10 dark:border-[#2b374a] dark:bg-[#111724]">
@@ -37,11 +37,11 @@ export function UrlEntryForm({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           required
-          className="h-[46px] min-w-0 border-0 bg-transparent p-0 text-[13px] shadow-none focus-visible:ring-0 dark:text-[#edf2fb] max-[560px]:h-[42px] max-[560px]:text-xs"
+          className="h-[46px] min-w-0 border-0 bg-transparent p-0 text-base shadow-none focus-visible:ring-0 dark:text-[#edf2fb] max-[560px]:h-[42px] max-[560px]:text-base"
         />
       </div>
       <Button
-        className="min-h-12 justify-center gap-2 rounded-[10px] bg-[#2366f1] text-[13px] font-semibold text-white hover:bg-[#1d56d4] max-[560px]:min-h-[45px] max-[560px]:text-xs"
+        className="min-h-12 justify-center gap-2 rounded-[10px] bg-[#2366f1] text-base font-semibold text-white hover:bg-[#1d56d4] max-[560px]:min-h-[45px] max-[560px]:text-base"
         size="lg"
         type="submit"
       >
