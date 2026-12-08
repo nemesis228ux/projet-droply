@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     API_PORT: int
     START_PERIOD: int
     APP_VERSION: str
-
+    CORS_ORIGINS: str
 
     LOG_DIR: str
 

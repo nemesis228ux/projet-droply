@@ -1,6 +1,6 @@
-# Contrat API — première version
+# Contrat API Droply — état du scaffold
 
-Ce document décrit les intentions fonctionnelles. Les chemins et schémas définitifs doivent être alignés sur le scaffold FastAPI et son architecture existante avant implémentation.
+Ce document distingue les routes réellement présentes des fonctionnalités encore à concevoir. Les futurs noms de routes et schémas doivent suivre les besoins Droply et le scaffold FastAPI réel, sans reprendre automatiquement des exemples provenant d'un autre projet.
 
 ## Principes
 
@@ -10,20 +10,24 @@ Ce document décrit les intentions fonctionnelles. Les chemins et schémas défi
 - Les erreurs sont explicites et stables.
 - Ne pas exposer de chemins de fichiers internes ni de secrets.
 
-## Endpoints envisagés
+## Endpoint actuellement implémenté
 
-| Méthode | Route indicative | Rôle |
+| Méthode | Route | Comportement actuel |
 |---|---|---|
-| GET | `/health` | Vérifier que l'API répond |
-| POST | `/analyze` | Valider et analyser une URL autorisée |
-| POST | `/downloads` | Démarrer un traitement borné ou obtenir le flux |
-| GET | `/downloads/{id}/status` | Statut si le modèle de traitement retenu le permet |
-| DELETE | `/downloads/{id}` | Annuler/nettoyer si supporté |
+| GET | `{API_PREFIX}/health` | Route existante dans `app/routers/v1/base_router.py`; renvoie actuellement `{"status": "ok"}`. |
 
-Ces routes sont indicatives et ne doivent pas être ajoutées en bloc sans revue du contrat et des limites Render Free.
+`API_PREFIX` est le préfixe configuré dans le backend. La route de santé existante renvoie un dictionnaire simple et n'utilise pas encore l'enveloppe `ApiBaseResponse`; ce comportement est décrit tel qu'il existe et ne vaut pas décision pour les nouvelles routes.
+
+## Fonctionnalités API non encore définies
+
+Aucune route d'analyse de contenu ou de transfert n'est actuellement implémentée. Aucun fournisseur ni domaine de contenu pris en charge n'est encore défini dans le code ou la documentation du produit.
+
+Le nom, le chemin et les schémas de toute future route d'inspection seront décidés après définition des sources autorisées et des informations que Droply doit retourner. Tant que ces sources ne sont pas choisies, l'API ne doit effectuer aucune requête externe liée à une URL utilisateur.
+
+Les routes de transfert, statut et annulation ne sont pas définies par le scaffold. Elles seront conçues dans les sprints concernés, après choix d'une stratégie compatible avec Render Free; ne pas les créer à partir d'exemples indicatifs.
 
 ## Téléchargement
 
-Le contrat doit préciser la stratégie de transfert, les limites de taille/durée et le comportement en cas d'interruption. Ne pas promettre une progression ou une annulation si le mécanisme technique ne les garantit pas.
+Tout futur contrat de transfert devra préciser les limites de taille/durée et le comportement en cas d'interruption. Ne pas promettre une progression ou une annulation si le mécanisme technique ne les garantit pas.
 
 Ne pas construire une file de tâches persistante nécessitant un worker ou une base de données indisponible dans le budget du MVP.

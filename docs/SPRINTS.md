@@ -23,14 +23,14 @@ Critère : plan validé et commandes locales documentées.
 
 Critère : interface navigable sans backend, tests/build réussis.
 
-## Sprint 2 — API et analyse sécurisée
+## Sprint 2 — API Droply et validation sécurisée des liens
 
-- Endpoint de santé.
-- Validation stricte des URL.
-- Analyse des sources explicitement prises en charge.
-- Tests SSRF et tests de validation.
+- Réutiliser et vérifier l'endpoint de santé déjà présent dans le scaffold; ne pas créer de doublon.
+- Définir la validation stricte et la classification locale des liens soumis.
+- Définir explicitement les sources autorisées avant toute requête externe d'analyse de métadonnées.
+- Ajouter des tests ciblés de validation et de sécurité adaptés aux comportements implémentés.
 
-Critère : API documentée et tests de sécurité ciblés réussis.
+Critère : contrat API aligné sur le scaffold Droply et tests de sécurité ciblés réussis. Une analyse de métadonnées externe ne fait partie du sprint que si ses sources et son comportement sont explicitement définis; elle ne doit pas être simulée ni présumée.
 
 ## Sprint 3 — Options de téléchargement
 

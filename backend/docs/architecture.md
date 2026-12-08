@@ -116,7 +116,8 @@ responsibilities; it is not permission to reorganize existing code.
 - `app/common/`: shared result types, errors, constants, messages, and pure
   utilities.
 - `app/integrations/`: provider-specific clients/adapters and media-source
-  integrations. External tools and provider protocols stay isolated here.
+  integrations. This directory is not present in the current scaffold; add it
+  only when an approved Droply source requires an external integration.
 - `app/repositories/`: adapter wrappers around integration/data operations
   when the service needs a repository boundary. No database repository is
   required for user history in the MVP.
@@ -125,19 +126,21 @@ responsibilities; it is not permission to reorganize existing code.
 - `app/settings/`: application lifespan, startup/shutdown setup, and CORS
   configuration, following the scaffold.
 - `tests/`: focused API, service, utility, and integration protocol tests.
+  The current `backend/tests/` directory contains only its package initializer;
+  no feature tests exist yet.
 
-Suggested feature modules (adapt names to the real scaffold rather than
-creating duplicates):
+### Current Droply scaffold and naming
 
-- `download_analysis_service.py`
-- `download_options_service.py`
-- `download_service.py`
-- `app/schemas/download.py`
-- `app/integrations/<provider_or_source_adapter>.py`
-- `app/common/utils/url_validation.py`
+The current backend contains a versioned router with `base_router.py` and
+`example_router.py`, shared schemas under `app/schemas/shared/`, and the
+`ServiceResult` wrapper in `app/services/__init__.py`. It does not yet contain
+media-analysis services, request schemas, provider adapters, or a supported
+source registry.
 
-The exact module names and router grouping must be agreed after inspecting the
-actual scaffold.
+Feature descriptions in this document define responsibilities, not filenames.
+Choose any new module names from the approved Droply use case and the real
+scaffold when planning implementation; do not treat names from reference
+examples as existing modules or mandatory names.
 
 ## 5. MVP feature boundaries
 
@@ -146,9 +149,12 @@ actual scaffold.
 A lightweight health endpoint confirms that the API process is responding.
 It must not perform expensive provider calls or trigger a media download.
 
-### 5.2 URL validation and source identification
+### 5.2 Droply content-link validation and source identification
 
-The backend accepts a URL as untrusted input.
+The backend accepts a user-submitted content link as untrusted input. The
+supported providers and their hostnames have not yet been selected for Droply;
+they must be explicitly documented before external metadata requests are
+implemented.
 
 Validation must:
 
