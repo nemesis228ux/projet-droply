@@ -10,21 +10,24 @@ Ce document distingue les routes réellement présentes des fonctionnalités enc
 - Les erreurs sont explicites et stables.
 - Ne pas exposer de chemins de fichiers internes ni de secrets.
 
-## Endpoint actuellement implémenté
+## Endpoints implémentés
 
 | Méthode | Route | Comportement actuel |
 |---|---|---|
 | GET | `{API_PREFIX}/health` | Route existante dans `app/routers/v1/base_router.py`; renvoie actuellement `{"status": "ok"}`. |
+| POST | `{API_PREFIX}/content-links/validate` | Vérifie localement une URL HTTPS et reconnaît les domaines YouTube et Vimeo. Ne contacte pas ces sites et ne récupère aucune métadonnée. |
 
 `API_PREFIX` est le préfixe configuré dans le backend. La route de santé existante renvoie un dictionnaire simple et n'utilise pas encore l'enveloppe `ApiBaseResponse`; ce comportement est décrit tel qu'il existe et ne vaut pas décision pour les nouvelles routes.
 
+La route de validation attend un objet JSON avec un champ `url`, limité à 2048 caractères. En cas de succès, la réponse `ApiBaseResponse` indique le domaine reconnu (`youtube` ou `vimeo`) et précise que l'analyse des métadonnées n'est pas disponible. L'URL soumise n'est pas renvoyée.
+
+Les URL non HTTPS, mal formées, avec identifiants, port autre que 443 ou adresse IP littérale sont rejetées. Les hôtes hors de la liste YouTube/Vimeo retournent une erreur stable. La validation ne fait aucune résolution DNS ni requête réseau; elle n'est pas une analyse de contenu.
+
 ## Fonctionnalités API non encore définies
 
-Aucune route d'analyse de contenu ou de transfert n'est actuellement implémentée. Aucun fournisseur ni domaine de contenu pris en charge n'est encore défini dans le code ou la documentation du produit.
+Aucune route d'analyse de métadonnées ou de transfert n'est implémentée. Ne pas traiter la reconnaissance locale d'un domaine comme une confirmation que le contenu est disponible ou téléchargeable.
 
-Le nom, le chemin et les schémas de toute future route d'inspection seront décidés après définition des sources autorisées et des informations que Droply doit retourner. Tant que ces sources ne sont pas choisies, l'API ne doit effectuer aucune requête externe liée à une URL utilisateur.
-
-Les routes de transfert, statut et annulation ne sont pas définies par le scaffold. Elles seront conçues dans les sprints concernés, après choix d'une stratégie compatible avec Render Free; ne pas les créer à partir d'exemples indicatifs.
+Toute future intégration externe doit être conçue séparément, respecter les règles et autorisations de sa source et appliquer des contrôles SSRF aux requêtes, redirections et résolutions DNS. Les routes de transfert, statut et annulation seront conçues dans les sprints concernés, selon une stratégie compatible avec Render Free; ne pas les créer à partir d'exemples indicatifs.
 
 ## Téléchargement
 

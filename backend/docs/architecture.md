@@ -126,16 +126,17 @@ responsibilities; it is not permission to reorganize existing code.
 - `app/settings/`: application lifespan, startup/shutdown setup, and CORS
   configuration, following the scaffold.
 - `tests/`: focused API, service, utility, and integration protocol tests.
-  The current `backend/tests/` directory contains only its package initializer;
-  no feature tests exist yet.
+  Sprint 2 adds focused content-link validation and API tests under this
+  directory.
 
 ### Current Droply scaffold and naming
 
 The current backend contains a versioned router with `base_router.py` and
 `example_router.py`, shared schemas under `app/schemas/shared/`, and the
-`ServiceResult` wrapper in `app/services/__init__.py`. It does not yet contain
-media-analysis services, request schemas, provider adapters, or a supported
-source registry.
+`ServiceResult` wrapper in `app/services/__init__.py`. Sprint 2 adds a local
+content-link validation route, request/response schemas, and a service. It
+does not retrieve provider metadata or make outbound requests. No provider
+adapters are present.
 
 Feature descriptions in this document define responsibilities, not filenames.
 Choose any new module names from the approved Droply use case and the real
@@ -152,9 +153,13 @@ It must not perform expensive provider calls or trigger a media download.
 ### 5.2 Droply content-link validation and source identification
 
 The backend accepts a user-submitted content link as untrusted input. The
-supported providers and their hostnames have not yet been selected for Droply;
-they must be explicitly documented before external metadata requests are
-implemented.
+initial locally recognized domains are `youtube.com`, `youtu.be`, and
+`vimeo.com`. Recognition only classifies the URL host; it does not confirm
+that a particular content item is available, authorized, or downloadable.
+These domains are not permission to make outbound requests. Any future
+provider adapter must be separately reviewed for source terms, host
+restrictions, redirect validation, DNS rebinding, and resource limits before
+it is enabled.
 
 Validation must:
 
