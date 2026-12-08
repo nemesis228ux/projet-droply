@@ -1,16 +1,19 @@
-import { useState } from 'react'
-import { ArrowRight, Clock3, Info } from 'lucide-react'
-import { HistoryItem } from '../components/history/HistoryItem'
-import { UrlEntryForm } from '../components/UrlEntryForm'
-import { mockHistory } from '../data/mockHistory'
+import { ArrowRight, Clock3, Info } from "lucide-react";
+import { useState } from "react";
+import { HistoryItem } from "../components/history/HistoryItem";
+import { UrlEntryForm } from "../components/UrlEntryForm";
+import { mockHistory } from "../data/mockHistory";
 
 type DashboardPageProps = {
-  url: string
-  onUrlChange: (value: string) => void
-}
+  url: string;
+  onUrlChange: (value: string) => void;
+};
 
-export function DashboardPage({ url, onUrlChange }: Readonly<DashboardPageProps>) {
-  const [showPreview, setShowPreview] = useState(false)
+export function DashboardPage({
+  url,
+  onUrlChange,
+}: Readonly<DashboardPageProps>) {
+  const [showPreview, setShowPreview] = useState(false);
 
   return (
     <div>
@@ -41,8 +44,8 @@ export function DashboardPage({ url, onUrlChange }: Readonly<DashboardPageProps>
           <UrlEntryForm
             value={url}
             onChange={(value) => {
-              onUrlChange(value)
-              setShowPreview(false)
+              onUrlChange(value);
+              setShowPreview(false);
             }}
             onSubmit={() => setShowPreview(true)}
             submitLabel="Analyser le lien"
@@ -61,11 +64,14 @@ export function DashboardPage({ url, onUrlChange }: Readonly<DashboardPageProps>
           </h2>
           <ol className="my-3.25 grid gap-2.5 p-0 min-[651px]:my-4.5 min-[651px]:gap-3.5">
             {[
-              'Collez un lien compatible',
-              'Choisissez un format disponible',
-              'Récupérez le fichier sur votre appareil',
+              "Collez un lien compatible",
+              "Choisissez un format disponible",
+              "Récupérez le fichier sur votre appareil",
             ].map((step, index) => (
-              <li className="flex items-center gap-2.25 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]" key={step}>
+              <li
+                className="flex items-center gap-2.25 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]"
+                key={step}
+              >
                 <span className="grid size-7 shrink-0 place-items-center rounded-[7px] bg-[#2366f1]/10 text-base font-extrabold text-[#2366f1] dark:text-[#8eb0ff]">
                   {index + 1}
                 </span>
@@ -74,26 +80,30 @@ export function DashboardPage({ url, onUrlChange }: Readonly<DashboardPageProps>
             ))}
           </ol>
           <p className="flex items-center gap-1.75 rounded-lg bg-[#fff8e9] p-2.25 text-base text-[#8a6924] dark:bg-[#3a3221] dark:text-[#e6ca82]">
-            <Info size={15} className="shrink-0" /> Uniquement pour les contenus autorisés.
+            <Info size={15} className="shrink-0" /> Uniquement pour les contenus
+            autorisés.
           </p>
         </aside>
       </section>
 
       {showPreview && (
-        <div className="mt-3.5 flex items-center gap-[11px] rounded-[10px] border border-[#ccebdc] bg-[#f5fcf8] p-[13px] dark:border-[#24523f] dark:bg-[#1c302a]" role="status">
+        <output className="mt-3.5 flex items-center gap-2.75 rounded-[10px] border border-[#ccebdc] bg-[#f5fcf8] p-3.25 dark:border-[#24523f] dark:bg-[#1c302a]">
           <span className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-[#dff5e9] text-[#16835d]">
             <ArrowRight size={17} />
           </span>
           <div>
-            <strong className="text-base text-[#192338] dark:text-[#edf2fb]">Votre lien est prêt</strong>
+            <strong className="text-base text-[#192338] dark:text-[#edf2fb]">
+              Votre lien est prêt
+            </strong>
             <p className="mt-1 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
-              L’analyse réelle sera connectée dans une prochaine étape du projet.
+              L’analyse réelle sera connectée dans une prochaine étape du
+              projet.
             </p>
           </div>
           <span className="ml-auto rounded-full bg-[#f7f9fc] px-2 py-1 text-base font-semibold text-[#748197] dark:bg-[#111724] dark:text-[#a0aec2] max-[650px]:hidden">
             Aperçu
           </span>
-        </div>
+        </output>
       )}
 
       <section className="mt-5.5 min-[651px]:mt-6.75">
@@ -117,5 +127,5 @@ export function DashboardPage({ url, onUrlChange }: Readonly<DashboardPageProps>
         </div>
       </section>
     </div>
-  )
+  );
 }

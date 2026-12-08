@@ -4,8 +4,8 @@ import { mockHistory } from '../data/mockHistory'
 
 export function HistoryPage() {
   return (
-    <section className="grid gap-[14px]">
-      <header className="mb-[5px]">
+    <section className="grid gap-3.5">
+      <header className="mb-1.25">
         <span className="text-base font-extrabold tracking-[1.15px] text-[#4774c9] dark:text-[#8eb0ff]">
           VOTRE ACTIVITÉ
         </span>
@@ -17,7 +17,7 @@ export function HistoryPage() {
         </p>
       </header>
 
-      <div className="flex items-center gap-[11px] rounded-[11px] border border-[#e8edf4] bg-white p-3.5 dark:border-[#2b374a] dark:bg-[#171f2e] max-[650px]:flex-wrap max-[650px]:p-3">
+      <div className="flex items-center gap-2.75 rounded-[11px] border border-[#e8edf4] bg-white p-3.5 dark:border-[#2b374a] dark:bg-[#171f2e] max-[650px]:flex-wrap max-[650px]:p-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#2366f1]/10 text-[#2366f1] dark:text-[#78a5ff]">
           <ListVideo size={20} />
         </span>
@@ -27,18 +27,18 @@ export function HistoryPage() {
             Quelques exemples de ce que vous retrouverez ici.
           </p>
         </div>
-        <span className="ml-auto rounded-full bg-[#f7f9fc] px-2 py-1 text-base font-semibold text-[#748197] dark:bg-[#111724] dark:text-[#a0aec2] max-[650px]:ml-[47px]">
+        <span className="ml-auto rounded-full bg-[#f7f9fc] px-2 py-1 text-base font-semibold text-[#748197] dark:bg-[#111724] dark:text-[#a0aec2] max-[650px]:ml-11.75">
           Exemples
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-[13px] border border-[#e8edf4] bg-white px-[10px] dark:border-[#2b374a] dark:bg-[#171f2e] min-[651px]:px-[17px]">
+      <div className="overflow-hidden rounded-[13px] border border-[#e8edf4] bg-white px-2.5 dark:border-[#2b374a] dark:bg-[#171f2e] min-[651px]:px-4.25">
         {mockHistory.map((entry) => (
           <HistoryItem entry={entry} key={entry.id} />
         ))}
       </div>
 
-      <div className="flex items-start gap-[9px] rounded-[9px] border border-[#2366f1]/20 bg-[#2366f1]/[0.06] px-3.5 py-3 text-[#2366f1]">
+      <div className="flex items-start gap-2.25 rounded-[9px] border border-[#2366f1]/20 bg-[#2366f1]/6 px-3.5 py-3 text-[#2366f1]">
         <Info className="mt-px shrink-0" size={17} />
         <p className="text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
           Dans la version finale, ces informations resteront dans le navigateur

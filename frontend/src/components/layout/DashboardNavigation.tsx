@@ -20,23 +20,23 @@ export function DashboardNavigation({
   onNavigate,
   onReturnHome,
   mobile = false,
-}: DashboardNavigationProps) {
+}: Readonly<DashboardNavigationProps>) {
   return (
     <nav
-      className={`flex gap-1 ${mobile ? 'mx-auto max-w-[420px] flex-row justify-around' : 'flex-col'}`}
+      className={`flex gap-1 ${mobile ? 'mx-auto max-w-105 flex-row justify-around' : 'flex-col'}`}
       aria-label="Navigation du tableau de bord"
     >
       {items.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
           type="button"
-          className={`flex min-h-[43px] items-center gap-[11px] rounded-lg px-[11px] text-left text-base transition-colors ${
+          className={`flex min-h-10.75 items-center gap-2.75 rounded-lg px-2.75 text-left text-base transition-colors ${
             activePage === id
               ? 'bg-[#2366f1]/10 font-semibold text-[#2366f1] dark:text-[#8eb0ff]'
               : 'text-[#748197] hover:bg-[#f7f9fc] hover:text-[#192338] dark:text-[#a0aec2] dark:hover:bg-[#202a3a] dark:hover:text-[#edf2fb]'
           } ${
             mobile
-              ? 'min-w-[82px] flex-col justify-center gap-[3px] px-1 py-1 text-base max-[480px]:min-w-[62px]'
+              ? 'min-w-20.5 flex-col justify-center gap-0.75 px-1 py-1 text-base max-[480px]:min-w-15.5'
               : ''
           }`}
           aria-current={activePage === id ? 'page' : undefined}
@@ -47,9 +47,9 @@ export function DashboardNavigation({
         </button>
       ))}
       <button
-        className={`flex min-h-[43px] items-center gap-[11px] border-0 border-t border-solid border-[#e8edf4] px-[11px] text-left text-base text-[#2366f1] hover:bg-[#f7f9fc] dark:border-[#2b374a] dark:text-[#8eb0ff] dark:hover:bg-[#202a3a] ${
+        className={`flex min-h-10.75 items-center gap-2.75 border-0 border-t border-solid border-[#e8edf4] px-2.75 text-left text-base text-[#2366f1] hover:bg-[#f7f9fc] dark:border-[#2b374a] dark:text-[#8eb0ff] dark:hover:bg-[#202a3a] ${
           mobile
-            ? 'min-w-[60px] flex-col justify-center gap-[3px] border-0 px-1 py-1 text-center text-base max-[480px]:min-w-[62px]'
+            ? 'min-w-15 flex-col justify-center gap-0.75 border-0 px-1 py-1 text-center text-base max-[480px]:min-w-15.5'
             : 'mt-5'
         }`}
         type="button"
