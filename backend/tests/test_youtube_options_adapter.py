@@ -208,6 +208,60 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         self.assertNotIn("url", options.formats[0].__dict__)
 
     @patch("app.integrations.youtube_options_adapter._SafeYoutubeDL")
+    def test_extraction_groups_similar_formats_by_largest_estimate(
+        self,
+        youtube_dl_class: MagicMock,
+    ) -> None:
+        youtube_dl_class.return_value.__enter__.return_value.extract_info.return_value = {
+            "extractor_key": "Youtube",
+            "title": "Grouped formats",
+            "duration": 120,
+            "formats": [
+                {
+                    "format_id": "video-small",
+                    "ext": "mp4",
+                    "height": 720,
+                    "vcodec": "avc1",
+                    "acodec": "mp4a",
+                    "filesize": 2_000_000,
+                },
+                {
+                    "format_id": "audio-m4a-small",
+                    "ext": "m4a",
+                    "vcodec": "none",
+                    "acodec": "mp4a",
+                    "filesize": 500_000,
+                },
+                {
+                    "format_id": "video-large",
+                    "ext": "mp4",
+                    "height": 720,
+                    "vcodec": "av01",
+                    "acodec": "mp4a",
+                    "filesize": 5_000_000,
+                },
+                {
+                    "format_id": "audio-m4a-large",
+                    "ext": "m4a",
+                    "vcodec": "none",
+                    "acodec": "opus",
+                    "filesize": 1_000_000,
+                },
+            ],
+        }
+
+        options = _extract_options("https://youtube.com/watch?v=abc")
+
+        self.assertEqual(
+            [option.format_id for option in options.formats],
+            ["video-large", "audio-m4a-large"],
+        )
+        self.assertEqual(
+            [option.file_size_estimate_bytes for option in options.formats],
+            [5_000_000, 1_000_000],
+        )
+
+    @patch("app.integrations.youtube_options_adapter._SafeYoutubeDL")
     def test_rejects_content_over_duration_limit(
         self,
         youtube_dl_class: MagicMock,

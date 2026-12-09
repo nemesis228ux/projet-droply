@@ -312,6 +312,7 @@ def _extract_options(url: str) -> YoutubeOptions:
         raise OverflowError("Content duration exceeds the analysis limit.")
 
     format_options: list[YoutubeFormatOption] = []
+    format_indexes: dict[tuple[str, str | None, bool, bool], int] = {}
     seen_format_ids: set[str] = set()
     has_oversized_format = False
     for item in info.get("formats", []):
@@ -343,19 +344,27 @@ def _extract_options(url: str) -> YoutubeOptions:
             has_oversized_format = True
             continue
 
-        seen_format_ids.add(format_id)
-        format_options.append(
-            YoutubeFormatOption(
-                format_id=format_id,
-                extension=extension,
-                resolution=resolution,
-                file_size_estimate_bytes=size_estimate,
-                has_video=has_video,
-                has_audio=has_audio,
-            )
+        option = YoutubeFormatOption(
+            format_id=format_id,
+            extension=extension,
+            resolution=resolution,
+            file_size_estimate_bytes=size_estimate,
+            has_video=has_video,
+            has_audio=has_audio,
         )
-        if len(format_options) >= MAX_FORMAT_OPTIONS:
-            break
+        seen_format_ids.add(format_id)
+
+        group_key = (extension, resolution, has_video, has_audio)
+        existing_index = format_indexes.get(group_key)
+        if existing_index is not None:
+            existing_option = format_options[existing_index]
+            if (size_estimate or 0) > (
+                existing_option.file_size_estimate_bytes or 0
+            ):
+                format_options[existing_index] = option
+        elif len(format_options) < MAX_FORMAT_OPTIONS:
+            format_indexes[group_key] = len(format_options)
+            format_options.append(option)
 
     if not format_options:
         if has_oversized_format:

@@ -135,8 +135,8 @@ export function DashboardPage({
               {contentOptions.title}
             </strong>
             <p className="mt-1 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
-              {contentOptions.formats.length} option(s) trouvée(s). Taille
-              maximale estimée :{" "}
+              {contentOptions.formats.length} option(s) trouvée(s). Plafond
+              d’analyse :{" "}
               {Math.round(
                 contentOptions.max_estimated_size_bytes / 1_000_000,
               )}{" "}
@@ -148,19 +148,21 @@ export function DashboardPage({
             <ul className="mt-2 grid gap-1.5">
               {contentOptions.formats.map((format) => (
                 <li
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-[#27344a] dark:text-[#edf2fb]"
+                  className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg border border-[#e8edf4] bg-white/70 px-3 py-2 text-base text-[#27344a] dark:border-[#2b374a] dark:bg-[#171f2e]/70 dark:text-[#edf2fb]"
                   key={format.format_id}
                 >
-                  <span className="font-semibold">
+                  <span className="min-w-12 font-semibold">
                     {format.resolution ?? "Audio"}
                   </span>
-                  <span className="uppercase">{format.extension}</span>
+                  <span className="rounded bg-[#f1f5fb] px-1.5 py-0.5 text-sm font-semibold uppercase text-[#52627a] dark:bg-[#263247] dark:text-[#c5d0e0]">
+                    {format.extension}
+                  </span>
                   <span className="text-[#748197] dark:text-[#a0aec2]">
                     {format.has_video && format.has_audio
                       ? "Vidéo + audio"
                       : format.has_video
-                        ? "Vidéo"
-                        : "Audio"}
+                        ? "Vidéo seule"
+                        : "Audio seul"}
                   </span>
                   {format.file_size_estimate_bytes && (
                     <span className="text-[#748197] dark:text-[#a0aec2]">
