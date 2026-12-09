@@ -1,7 +1,15 @@
 import os
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+
+from app.common.app_result import GenericAppResult
+from app.integrations.youtube_options_adapter import (
+    YoutubeFormatOption,
+    YoutubeOptions,
+    YoutubeOptionsIssue,
+)
 
 
 class ContentLinkApiTests(unittest.TestCase):
@@ -84,3 +92,89 @@ class ContentLinkApiTests(unittest.TestCase):
             "Erreur de validation des données.",
         )
         self.assertNotIn(url, response.text)
+
+    @patch("app.services.content_options_service.get_youtube_options")
+    def test_options_endpoint_returns_real_options_without_provider_urls(
+        self,
+        get_options,
+    ) -> None:
+        get_options.return_value = GenericAppResult.success(
+            YoutubeOptions(
+                title="A test video",
+                duration_seconds=42,
+                max_estimated_size_bytes=100000000,
+                formats=(
+                    YoutubeFormatOption(
+                        format_id="22",
+                        extension="mp4",
+                        resolution="720p",
+                        file_size_estimate_bytes=1000,
+                        has_video=True,
+                        has_audio=True,
+                    ),
+                ),
+            )
+        )
+
+        response = self.client.post(
+            f"{self.api_prefix}/content-links/options",
+            json={"url": "https://youtube.com/watch?v=abc"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["result"]["title"], "A test video")
+        self.assertEqual(body["result"]["formats"][0]["format_id"], "22")
+        self.assertNotIn("url", body["result"]["formats"][0])
+
+    @patch("app.services.content_options_service.get_youtube_options")
+    def test_options_endpoint_rejects_vimeo_without_external_call(
+        self,
+        get_options,
+    ) -> None:
+        response = self.client.post(
+            f"{self.api_prefix}/content-links/options",
+            json={"url": "https://vimeo.com/123"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["error"]["error_message"],
+            "Cette source de contenu n'est pas prise en charge.",
+        )
+        get_options.assert_not_called()
+
+    @patch("app.services.content_options_service.get_youtube_options")
+    def test_options_endpoint_returns_safe_error_when_source_is_unavailable(
+        self,
+        get_options,
+    ) -> None:
+        submitted_url = "https://youtube.com/watch?v=private-token"
+        get_options.return_value = GenericAppResult.failure(
+            YoutubeOptionsIssue.CONTENT_UNAVAILABLE
+        )
+
+        response = self.client.post(
+            f"{self.api_prefix}/content-links/options",
+            json={"url": submitted_url},
+        )
+
+        self.assertEqual(response.status_code, 502)
+        self.assertNotIn(submitted_url, response.text)
+
+    @patch("app.services.content_options_service.get_youtube_options")
+    def test_options_endpoint_reports_estimated_size_limit(
+        self,
+        get_options,
+    ) -> None:
+        get_options.return_value = GenericAppResult.failure(
+            YoutubeOptionsIssue.CONTENT_TOO_LARGE
+        )
+
+        response = self.client.post(
+            f"{self.api_prefix}/content-links/options",
+            json={"url": "https://youtube.com/watch?v=abc"},
+        )
+
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("100 Mo", response.json()["error"]["error_message"])

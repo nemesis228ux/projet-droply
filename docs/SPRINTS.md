@@ -34,11 +34,14 @@ Critère : contrat API aligné sur le scaffold Droply et tests de sécurité cib
 
 ## Sprint 3 — Options de téléchargement
 
-- Présenter uniquement les formats et options réellement disponibles.
-- Définir les limites de taille et de durée.
-- Gérer les sources non prises en charge.
+- Présenter les options réelles pour YouTube uniquement, sans lancer de téléchargement.
+- Ne jamais renvoyer les URL techniques des flux au navigateur.
+- Limiter l’analyse à 25 secondes, une opération concurrente par processus et 30 options.
+- Refuser les vidéos de plus d'une heure et exclure les formats dont la taille estimée dépasse 100 Mo.
+- Refuser les redirections hors de l'hôte autorisé et les connexions vers des IP non publiques.
+- Signaler clairement les sources qui ne sont pas encore prises en charge.
 
-Critère : contrat API et UI cohérents.
+Critère : endpoint d'options et UI cohérents, tests réseau simulés réussis. Le transfert du fichier reste réservé au Sprint 4.
 
 ## Sprint 4 — Transfert temporaire
 
