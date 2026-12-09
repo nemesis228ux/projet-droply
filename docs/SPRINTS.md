@@ -23,14 +23,14 @@ Critère : plan validé et commandes locales documentées.
 
 Critère : interface navigable sans backend, tests/build réussis.
 
-## Sprint 2 — API et analyse sécurisée
+## Sprint 2 — API Droply et validation sécurisée des liens
 
-- Endpoint de santé.
-- Validation stricte des URL.
-- Analyse des sources explicitement prises en charge.
-- Tests SSRF et tests de validation.
+- Réutiliser et vérifier l'endpoint de santé déjà présent dans le scaffold; ne pas créer de doublon.
+- Définir la validation stricte et la classification locale des liens soumis; le périmètre initial reconnaît YouTube et Vimeo.
+- Ne pas contacter de source externe ni récupérer de métadonnées dans ce sprint; l'intégration yt-dlp reste bloquée tant que ses requêtes, redirections et résolutions DNS ne peuvent pas être contrôlées conformément à la politique SSRF.
+- Ajouter des tests ciblés de validation et de sécurité adaptés aux comportements implémentés.
 
-Critère : API documentée et tests de sécurité ciblés réussis.
+Critère : contrat API aligné sur le scaffold Droply et tests de sécurité ciblés réussis. La reconnaissance locale d'un domaine ne constitue pas une analyse de contenu ni une garantie de disponibilité/téléchargement.
 
 ## Sprint 3 — Options de téléchargement
 
