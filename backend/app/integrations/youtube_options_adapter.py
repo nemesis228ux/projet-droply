@@ -19,6 +19,7 @@ from app.integrations.youtube_options_models import (
     YoutubeFormatOption,
     YoutubeOptions,
     YoutubeOptionsIssue,
+    is_safe_thumbnail_url,
 )
 
 logger = logging.getLogger(__name__)
@@ -115,9 +116,16 @@ def _parse_options(payload: dict) -> YoutubeOptions | YoutubeOptionsIssue:
         return YoutubeOptionsIssue.INTERNAL_ERROR
     raw_formats = data.get("formats")
     title = data.get("title")
+    thumbnail_url = data.get("thumbnail_url")
     duration = data.get("duration_seconds")
     max_size = data.get("max_estimated_size_bytes")
-    if not _valid_raw_data(raw_formats, title, duration, max_size):
+    if not _valid_raw_data(
+        raw_formats,
+        title,
+        thumbnail_url,
+        duration,
+        max_size,
+    ):
         logger.error("YouTube analysis process returned no formats")
         return YoutubeOptionsIssue.INTERNAL_ERROR
     try:
@@ -125,6 +133,7 @@ def _parse_options(payload: dict) -> YoutubeOptions | YoutubeOptionsIssue:
             title=title, duration_seconds=duration,
             max_estimated_size_bytes=max_size,
             formats=tuple(YoutubeFormatOption(**item) for item in raw_formats),
+            thumbnail_url=thumbnail_url,
         )
     except (KeyError, TypeError, ValueError):
         logger.error("YouTube analysis process returned malformed options")
@@ -136,11 +145,16 @@ def _parse_options(payload: dict) -> YoutubeOptions | YoutubeOptionsIssue:
 
 
 def _valid_raw_data(
-    raw_formats: object, title: object, duration: object, max_size: object
+    raw_formats: object,
+    title: object,
+    thumbnail_url: object,
+    duration: object,
+    max_size: object,
 ) -> bool:
     return (
         isinstance(raw_formats, list) and bool(raw_formats)
         and isinstance(title, str)
+        and is_safe_thumbnail_url(thumbnail_url)
         and (duration is None or type(duration) is int)
         and type(max_size) is int
     )
@@ -149,6 +163,7 @@ def _valid_raw_data(
 def _valid_options(options: YoutubeOptions) -> bool:
     return (
         bool(options.title) and len(options.title) <= 200
+        and is_safe_thumbnail_url(options.thumbnail_url)
         and 1 <= len(options.formats) <= MAX_FORMAT_OPTIONS
         and options.max_estimated_size_bytes == MAX_CONTENT_SIZE_BYTES
         and _valid_duration(options.duration_seconds)

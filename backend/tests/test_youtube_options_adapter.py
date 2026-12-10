@@ -12,7 +12,10 @@ from app.integrations.youtube_options_adapter import (
     _ANALYSIS_CONCURRENCY,
     get_youtube_options,
 )
-from app.integrations.youtube_metadata import extract_youtube_options as _extract_options
+from app.integrations.youtube_metadata import (
+    extract_youtube_options as _extract_options,
+    options_to_dict,
+)
 from app.integrations.youtube_network import (
     _LimitedReader,
     _PinnedHTTPSConnection,
@@ -28,6 +31,7 @@ from app.integrations.youtube_options_models import (
     MAX_CONTENT_DURATION_SECONDS,
     MAX_CONTENT_SIZE_BYTES,
     _ContentTooLargeError,
+    is_safe_thumbnail_url,
 )
 
 
@@ -183,6 +187,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         info = {
             "extractor_key": "Youtube",
             "title": "  A test video  ",
+            "thumbnail": "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             "duration": 120,
             "formats": [
                 {
@@ -208,9 +213,58 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         options = _extract_options("https://youtube.com/watch?v=abc")
 
         self.assertEqual(options.title, "A test video")
+        self.assertEqual(
+            options.thumbnail_url,
+            "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        )
+        self.assertEqual(
+            options_to_dict(options)["thumbnail_url"],
+            "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        )
         self.assertEqual(len(options.formats), 1)
         self.assertEqual(options.formats[0].format_id, "22")
         self.assertNotIn("url", options.formats[0].__dict__)
+
+    def test_thumbnail_url_is_limited_to_https_youtube_image_host(self) -> None:
+        self.assertTrue(
+            is_safe_thumbnail_url("https://i.ytimg.com/vi/abc/hqdefault.jpg")
+        )
+        for thumbnail_url in (
+            "http://i.ytimg.com/vi/abc/hqdefault.jpg",
+            "https://evil.example/thumbnail.jpg",
+            "https://i.ytimg.com.evil.example/thumbnail.jpg",
+            "https://user@i.ytimg.com/thumbnail.jpg",
+            "https://i.ytimg.com:8443/thumbnail.jpg",
+            "https://i.ytimg.com",
+        ):
+            with self.subTest(thumbnail_url=thumbnail_url):
+                self.assertFalse(is_safe_thumbnail_url(thumbnail_url))
+
+    @patch("app.integrations.youtube_metadata._SafeYoutubeDL")
+    def test_unsafe_thumbnail_url_is_omitted(
+        self,
+        youtube_dl_class: MagicMock,
+    ) -> None:
+        youtube_dl_class.return_value.__enter__.return_value.extract_info.return_value = {
+            "extractor_key": "Youtube",
+            "title": "A test video",
+            "thumbnail": "https://evil.example/thumbnail.jpg",
+            "duration": 120,
+            "formats": [
+                {
+                    "format_id": "22",
+                    "ext": "mp4",
+                    "height": 720,
+                    "vcodec": "avc1",
+                    "acodec": "mp4a",
+                    "filesize": 1000,
+                }
+            ],
+        }
+
+        options = _extract_options("https://youtube.com/watch?v=abc")
+
+        self.assertIsNone(options.thumbnail_url)
 
     @patch("app.integrations.youtube_metadata._SafeYoutubeDL")
     def test_extraction_groups_similar_formats_by_largest_estimate(
@@ -365,6 +419,43 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
                                 "has_video": True,
                                 "has_audio": True,
                                 "url": "https://private.example/secret",
+                            }
+                        ],
+                    },
+                }
+            ),
+            stderr="",
+        )
+
+        result = get_youtube_options("https://youtube.com/watch?v=abc")
+
+        self.assertTrue(result.is_error())
+        self.assertEqual(result.error, YoutubeOptionsIssue.INTERNAL_ERROR)
+
+    @patch("app.integrations.youtube_options_adapter.subprocess.run")
+    def test_worker_output_rejects_untrusted_thumbnail_host(
+        self,
+        run: MagicMock,
+    ) -> None:
+        run.return_value = CompletedProcess(
+            args=[],
+            returncode=0,
+            stdout=json.dumps(
+                {
+                    "success": True,
+                    "data": {
+                        "title": "A test video",
+                        "thumbnail_url": "https://evil.example/thumbnail.jpg",
+                        "duration_seconds": 30,
+                        "max_estimated_size_bytes": MAX_CONTENT_SIZE_BYTES,
+                        "formats": [
+                            {
+                                "format_id": "22",
+                                "extension": "mp4",
+                                "resolution": "720p",
+                                "file_size_estimate_bytes": 1000,
+                                "has_video": True,
+                                "has_audio": True,
                             }
                         ],
                     },

@@ -30,8 +30,26 @@ export function isContentOptions(value: unknown): value is ContentOptions {
     return false;
   }
 
+  let hasSafeThumbnailUrl = value.thumbnail_url === null;
+  if (typeof value.thumbnail_url === "string") {
+    try {
+      const thumbnailUrl = new URL(value.thumbnail_url);
+      hasSafeThumbnailUrl =
+        value.thumbnail_url.length <= 2048 &&
+        thumbnailUrl.protocol === "https:" &&
+        thumbnailUrl.hostname === "i.ytimg.com" &&
+        thumbnailUrl.pathname.length > 1 &&
+        thumbnailUrl.username === "" &&
+        thumbnailUrl.password === "" &&
+        (thumbnailUrl.port === "" || thumbnailUrl.port === "443");
+    } catch {
+      hasSafeThumbnailUrl = false;
+    }
+  }
+
   return (
     typeof value.title === "string" &&
+    hasSafeThumbnailUrl &&
     typeof value.max_estimated_size_bytes === "number" &&
     Number.isFinite(value.max_estimated_size_bytes) &&
     (value.duration_seconds === null ||

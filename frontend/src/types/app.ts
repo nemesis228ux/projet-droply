@@ -23,6 +23,7 @@ export type ContentFormatOption = {
 export type ContentOptions = {
   source: "youtube";
   title: string;
+  thumbnail_url: string | null;
   duration_seconds: number | null;
   max_estimated_size_bytes: number;
   formats: ContentFormatOption[];

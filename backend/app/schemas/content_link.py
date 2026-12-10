@@ -47,6 +47,7 @@ class ContentOptionsResponse(BaseModel):
 
     source: ContentSource
     title: str = Field(min_length=1, max_length=200)
+    thumbnail_url: str | None = Field(default=None, max_length=MAX_CONTENT_LINK_LENGTH)
     duration_seconds: int | None = Field(default=None, ge=0, le=3600)
     max_estimated_size_bytes: int = Field(gt=0)
     formats: list[ContentFormatOption] = Field(min_length=1, max_length=30)

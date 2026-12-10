@@ -104,6 +104,7 @@ class ContentLinkApiTests(unittest.TestCase):
         get_options.return_value = GenericAppResult.success(
             YoutubeOptions(
                 title="A test video",
+                thumbnail_url="https://i.ytimg.com/vi/abc/hqdefault.jpg",
                 duration_seconds=42,
                 max_estimated_size_bytes=100000000,
                 formats=(
@@ -127,6 +128,10 @@ class ContentLinkApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(body["result"]["title"], "A test video")
+        self.assertEqual(
+            body["result"]["thumbnail_url"],
+            "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+        )
         self.assertEqual(body["result"]["formats"][0]["format_id"], "22")
         self.assertNotIn("url", body["result"]["formats"][0])
 

@@ -1,5 +1,6 @@
 import { ArrowRight, Download, LoaderCircle } from "lucide-react";
 import { Button } from "../ui/button";
+import { ContentThumbnail } from "./ContentThumbnail";
 import { ContentFormatSelect } from "./ContentFormatSelect";
 import type { DownloadProgress } from "../../lib/contentLinks";
 import type { ContentOptions } from "@/types/app";
@@ -40,22 +41,29 @@ export function ContentOptionsPanel({
 
   return (
     <section className="mt-3.5 rounded-[12px] border border-[#ccebdc] bg-[#f5fcf8] p-3.25 dark:border-[#24523f] dark:bg-[#1c302a]">
-      <div className="flex items-start gap-2.75">
-        <span className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-[#dff5e9] text-[#16835d]">
-          <ArrowRight size={17} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <strong className="text-base text-[#192338] dark:text-[#edf2fb]">
-            {contentOptions.title}
-          </strong>
-          <p className="mt-1 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
-            {contentOptions.formats.length} option(s) trouvée(s). Plafond
-            d’analyse :{" "}
-            {Math.round(contentOptions.max_estimated_size_bytes / 1_000_000)} Mo
-            {contentOptions.duration_seconds !== null &&
-              ` · Durée : ${formatDuration(contentOptions.duration_seconds)}`}
-            .
-          </p>
+      <div className="grid gap-3 sm:grid-cols-[13rem_minmax(0,1fr)]">
+        <ContentThumbnail
+          src={contentOptions.thumbnail_url}
+          title={contentOptions.title}
+        />
+        <div className="flex items-start gap-2.75">
+          <span className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-[#dff5e9] text-[#16835d]">
+            <ArrowRight size={17} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <strong className="text-base text-[#192338] dark:text-[#edf2fb]">
+              {contentOptions.title}
+            </strong>
+            <p className="mt-1 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
+              {contentOptions.formats.length} option(s) trouvée(s). Plafond
+              d’analyse :{" "}
+              {Math.round(contentOptions.max_estimated_size_bytes / 1_000_000)}{" "}
+              Mo
+              {contentOptions.duration_seconds !== null &&
+                ` · Durée : ${formatDuration(contentOptions.duration_seconds)}`}
+              .
+            </p>
+          </div>
         </div>
       </div>
 

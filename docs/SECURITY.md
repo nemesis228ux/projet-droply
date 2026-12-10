@@ -11,6 +11,8 @@
 
 L'analyse et le transfert YouTube utilisent HTTPS, revalident chaque redirection, vérifient les IP publiques et épinglent la connexion à l'adresse validée. Les requêtes média internes peuvent viser des sous-domaines de `googlevideo.com`; aucun hôte arbitraire soumis par l'utilisateur n'est accepté. Les proxys d'environnement sont désactivés et les réponses de métadonnées restent limitées à 10 Mio.
 
+Les miniatures affichées proviennent uniquement d'URL HTTPS de l'hôte exact `i.ytimg.com`, validées côté backend et revalidées côté frontend. Le navigateur contacte cet hôte directement pour charger l'image; l'en-tête référent est désactivé. L'URL n'est jamais utilisée comme destination de requête par le backend.
+
 Le transfert reçoit uniquement le lien de contenu et un identifiant de format, jamais une URL de flux. Le backend revalide ce format, limite la taille réelle à 100 Mo, le temps à 180 secondes et la concurrence à une opération par processus. Les fichiers sont temporaires et nettoyés après l'envoi ou l'échec. Le frontend ne met pas en cache les réponses binaires. N'utiliser que des contenus autorisés; aucun DRM ni contrôle d'accès n'est contourné.
 
 ## Fichiers temporaires

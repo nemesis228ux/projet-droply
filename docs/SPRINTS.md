@@ -53,6 +53,15 @@ Critère : endpoint d'options et UI cohérents, tests réseau simulés réussis.
 
 Critère : tests réseau simulés réussis et test manuel de bout en bout sur un contenu autorisé. Render Free peut interrompre un transfert; les opérations ne sont ni durables ni reprenables.
 
+## Sprint 4.1 — Miniatures de contenu
+
+- Ajouter une miniature YouTube facultative aux métadonnées et au contrat d'options.
+- N'accepter que les URL HTTPS de l'hôte exact `i.ytimg.com`; ne pas créer de proxy générique.
+- Afficher la miniature dans le panneau d'options avec un fallback lorsqu'elle est absente ou inaccessible.
+- Documenter que le navigateur charge directement l'image depuis le fournisseur.
+
+Critère : tests de validation d'hôte et de contrat réussis; l'interface reste utilisable quand la miniature est absente ou échoue.
+
 ## Sprint 5 — Historique IndexedDB
 
 - Ajouter une couche d'accès IndexedDB.
