@@ -1,9 +1,14 @@
-import { ArrowRight, Clock3, Info } from "lucide-react";
+import { ArrowRight, Clock3, Download, Info } from "lucide-react";
 import { useState } from "react";
 import { HistoryItem } from "../components/history/HistoryItem";
 import { UrlEntryForm } from "../components/UrlEntryForm";
+import { Button } from "../components/ui/button";
 import { mockHistory } from "../data/mockHistory";
-import { getContentOptions, type ContentOptions } from "../lib/contentLinks";
+import {
+  downloadContent,
+  getContentOptions,
+} from "../lib/contentLinks";
+import type { ContentOptions } from "@/types/app";
 
 type DashboardPageProps = {
   url: string;
@@ -25,10 +30,13 @@ export function DashboardPage({
   );
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
 
   const analyzeContent = async () => {
     setIsAnalyzing(true);
     setAnalysisError(null);
+    setDownloadError(null);
     setContentOptions(null);
     try {
       setContentOptions(await getContentOptions(url));
@@ -40,6 +48,22 @@ export function DashboardPage({
       );
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const downloadFormat = async (formatId: string) => {
+    setDownloadingFormat(formatId);
+    setDownloadError(null);
+    try {
+      await downloadContent(url, formatId);
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error
+          ? error.message
+          : "Le téléchargement de cette vidéo a échoué.",
+      );
+    } finally {
+      setDownloadingFormat(null);
     }
   };
 
@@ -75,10 +99,11 @@ export function DashboardPage({
               onUrlChange(value);
               setContentOptions(null);
               setAnalysisError(null);
+              setDownloadError(null);
             }}
             onSubmit={analyzeContent}
             submitLabel={isAnalyzing ? "Analyse en cours…" : "Voir les options"}
-            disabled={isAnalyzing}
+            disabled={isAnalyzing || downloadingFormat !== null}
           />
         </div>
 
@@ -173,11 +198,39 @@ export function DashboardPage({
                       Mo
                     </span>
                   )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="ml-auto gap-1.5"
+                    disabled={downloadingFormat !== null}
+                    onClick={() => void downloadFormat(format.format_id)}
+                    aria-label={`Télécharger ${format.resolution ?? "l’audio"} en ${format.extension}`}
+                  >
+                    <Download size={14} aria-hidden="true" />
+                    {downloadingFormat === format.format_id
+                      ? "Téléchargement…"
+                      : "Télécharger"}
+                  </Button>
                 </li>
               ))}
             </ul>
+            <p className="mt-2 text-sm text-[#748197] dark:text-[#a0aec2]">
+              Le fichier (100 Mo maximum) est reçu en mémoire avant son
+              enregistrement. Un transfert interrompu ne peut pas reprendre;
+              le serveur ne conserve pas le fichier.
+            </p>
           </div>
         </output>
+      )}
+
+      {downloadError && (
+        <p
+          role="alert"
+          className="mt-3.5 rounded-[10px] border border-[#f2c8c8] bg-[#fff6f6] p-3.25 text-base text-[#9b3434] dark:border-[#613737] dark:bg-[#321f24] dark:text-[#ffb4b4]"
+        >
+          {downloadError}
+        </p>
       )}
 
       <section className="mt-5.5 min-[651px]:mt-6.75">

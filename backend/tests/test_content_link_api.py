@@ -1,5 +1,7 @@
 import os
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -10,6 +12,7 @@ from app.integrations.youtube_options_adapter import (
     YoutubeOptions,
     YoutubeOptionsIssue,
 )
+from app.integrations.youtube_download_adapter import YoutubeDownloadArtifact
 
 
 class ContentLinkApiTests(unittest.TestCase):
@@ -178,3 +181,40 @@ class ContentLinkApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 413)
         self.assertIn("100 Mo", response.json()["error"]["error_message"])
+
+    @patch("app.routers.v1.content_link_router.ContentDownloadService.download")
+    def test_download_endpoint_streams_file_and_cleans_temporary_directory(
+        self,
+        download,
+    ) -> None:
+        from app.common.app_result import GenericAppResult
+
+        temporary_directory = tempfile.TemporaryDirectory()
+        download_path = Path(temporary_directory.name) / "droply.mp4"
+        download_path.write_bytes(b"video bytes")
+        artifact = YoutubeDownloadArtifact(
+            path=download_path,
+            filename="A test video.mp4",
+            media_type="video/mp4",
+            size_bytes=download_path.stat().st_size,
+            temporary_directory=temporary_directory,
+        )
+        download.return_value = GenericAppResult.success(artifact)
+
+        response = self.client.post(
+            f"{self.api_prefix}/content-links/download",
+            json={
+                "url": "https://youtube.com/watch?v=abc",
+                "format_id": "22",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"video bytes")
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertIn("attachment", response.headers["content-disposition"])
+        self.assertFalse(Path(temporary_directory.name).exists())
+        download.assert_called_once_with(
+            "https://youtube.com/watch?v=abc",
+            "22",
+        )

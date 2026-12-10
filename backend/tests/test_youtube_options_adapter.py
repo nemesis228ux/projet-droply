@@ -40,6 +40,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             "https://youtu.be/abc",
             "https://youtubei.googleapis.com/youtubei/v1/player",
             "https://manifest.googlevideo.com/api/manifest/hls_variant",
+            "https://r1---sn.googlevideo.com/video",
         ):
             with self.subTest(url=url):
                 self.assertTrue(_validate_youtube_url(url))
@@ -48,7 +49,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             "http://youtube.com/watch?v=abc",
             "https://youtube.com.evil.example/watch?v=abc",
             "https://evil.youtube.com/watch?v=abc",
-            "https://r1---sn.googlevideo.com/video",
+            "https://googlevideo.com.evil.example/video",
             "https://user@youtube.com/watch?v=abc",
             "https://youtube.com:8443/watch?v=abc",
             "https://127.0.0.1/video",
@@ -63,7 +64,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
 
         for destination in (
             "https://127.0.0.1/private",
-            "https://r1---sn.googlevideo.com/video",
+            "https://example.com/video",
         ):
             with self.subTest(destination=destination):
                 with self.assertRaises(ValueError):

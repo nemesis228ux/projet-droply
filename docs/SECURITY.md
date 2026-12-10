@@ -9,7 +9,9 @@
 - Appliquer des délais, limites de taille et limites de redirections.
 - Ne pas exposer le backend comme proxy URL générique.
 
-L'analyse YouTube du Sprint 3 utilise HTTPS et une liste d'hôtes exacte, incluant `manifest.googlevideo.com` pour lire les manifestes de formats. Elle revalide les redirections, valide les IP publiques et épingle la connexion à l'adresse validée. Les proxys d'environnement sont désactivés et les réponses de métadonnées sont limitées à 10 Mio. Les tests automatisés simulent les réponses et ne contactent pas YouTube.
+L'analyse et le transfert YouTube utilisent HTTPS, revalident chaque redirection, vérifient les IP publiques et épinglent la connexion à l'adresse validée. Les requêtes média internes peuvent viser des sous-domaines de `googlevideo.com`; aucun hôte arbitraire soumis par l'utilisateur n'est accepté. Les proxys d'environnement sont désactivés et les réponses de métadonnées restent limitées à 10 Mio.
+
+Le transfert reçoit uniquement le lien de contenu et un identifiant de format, jamais une URL de flux. Le backend revalide ce format, limite la taille réelle à 100 Mo, le temps à 180 secondes et la concurrence à une opération par processus. Les fichiers sont temporaires et nettoyés après l'envoi ou l'échec. Le frontend ne met pas en cache les réponses binaires. N'utiliser que des contenus autorisés; aucun DRM ni contrôle d'accès n'est contourné.
 
 ## Fichiers temporaires
 

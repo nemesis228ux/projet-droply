@@ -42,7 +42,10 @@ def _validate_youtube_url(url: str) -> str:
     except UnicodeError as error:
         raise ValueError("Unsupported outbound URL.") from error
 
-    if normalized_host not in _YOUTUBE_OUTBOUND_HOSTS:
+    if (
+        normalized_host not in _YOUTUBE_OUTBOUND_HOSTS
+        and not normalized_host.endswith(".googlevideo.com")
+    ):
         raise ValueError("Unsupported outbound host.")
 
     return normalized_host

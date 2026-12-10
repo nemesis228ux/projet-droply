@@ -10,3 +10,28 @@ export type HistoryEntry = {
   date: string
   accent: 'blue' | 'violet' | 'green'
 }
+
+export type ContentFormatOption = {
+  format_id: string;
+  extension: string;
+  resolution: string | null;
+  file_size_estimate_bytes: number | null;
+  has_video: boolean;
+  has_audio: boolean;
+};
+
+export type ContentOptions = {
+  source: "youtube";
+  title: string;
+  duration_seconds: number | null;
+  max_estimated_size_bytes: number;
+  formats: ContentFormatOption[];
+};
+
+export type ApiEnvelope = {
+  success: boolean;
+  result?: unknown;
+  error?: {
+    error_message?: unknown;
+  } | null;
+};

@@ -3,3 +3,4 @@ pydantic                   # Data validation and settings management using Pytho
 uvicorn[standard]          # ASGI server for FastAPI, with optional dependencies for improved performance and features
 pydantic-settings          # Settings management using Pydantic
 yt-dlp==2026.12.06         # Extract provider metadata and real format options.
+imageio-ffmpeg             # Bundled FFmpeg executable for merging adaptive streams.

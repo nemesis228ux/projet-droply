@@ -17,6 +17,7 @@ Ce document distingue les routes réellement présentes des fonctionnalités enc
 | GET | `{API_PREFIX}/health` | Route existante dans `app/routers/v1/base_router.py`; renvoie actuellement `{"status": "ok"}`. |
 | POST | `{API_PREFIX}/content-links/validate` | Vérifie localement une URL HTTPS et reconnaît les domaines YouTube et Vimeo. Ne contacte pas ces sites et ne récupère aucune métadonnée. |
 | POST | `{API_PREFIX}/content-links/options` | Analyse les options d'une vidéo YouTube avec yt-dlp. Ne télécharge pas le média et ne renvoie aucune URL de flux. |
+| POST | `{API_PREFIX}/content-links/download` | Reçoit un lien YouTube et un identifiant de format, puis renvoie le fichier en pièce jointe. Ne reçoit ni ne renvoie d'URL de flux. |
 
 `API_PREFIX` est le préfixe configuré dans le backend. La route de santé existante renvoie un dictionnaire simple et n'utilise pas encore l'enveloppe `ApiBaseResponse`; ce comportement est décrit tel qu'il existe et ne vaut pas décision pour les nouvelles routes.
 
@@ -34,8 +35,21 @@ Les options ne constituent pas une autorisation de téléchargement. Utiliser un
 
 La route renvoie `400` pour une source non prise en charge, `413` lorsque les limites de durée/taille sont dépassées, `502` si la source ne fournit pas d'options, `503` si l'analyse est déjà occupée et `504` en cas de délai dépassé.
 
-## Téléchargement
+## Téléchargement temporaire
 
-La route de transfert n'est pas encore implémentée; elle relève du Sprint 4. Le contrat devra préciser les limites de taille/durée et le comportement en cas d'interruption. Ne pas promettre une progression ou une annulation si le mécanisme technique ne les garantit pas.
+La route `POST {API_PREFIX}/content-links/download` reçoit un JSON avec `url`
+et `format_id`, correspondant à une option affichée. Le backend revalide le
+lien et vérifie l'identifiant au moyen d'une nouvelle analyse; les URL de flux
+ne sont jamais acceptées du client. Une réussite renvoie les octets du média
+avec `Content-Disposition: attachment`; les erreurs gardent l'enveloppe
+`ApiBaseResponse`.
+
+Le backend traite une opération synchrone à la fois par processus dans un
+sous-processus borné à 180 secondes. La durée du contenu est limitée à une
+heure et la taille réelle finale à 100 Mo. Les flux audio/vidéo séparés sont
+fusionnés avec FFmpeg fourni par `imageio-ffmpeg`. Le résultat est temporaire
+et supprimé après l'envoi ou l'échec. Le frontend reçoit le fichier en mémoire
+dans la limite de 100 Mo. Une interruption Render Free n'est pas reprise et
+aucune progression n'est garantie.
 
 Ne pas construire une file de tâches persistante nécessitant un worker ou une base de données indisponible dans le budget du MVP.
