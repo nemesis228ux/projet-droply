@@ -1,5 +1,9 @@
 import type { ApiEnvelope, ContentOptions } from "@/types/app";
 
+export type DownloadProgress = {
+  loaded: number;
+  total: number | null;
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -110,17 +114,64 @@ function getDownloadFilename(contentDisposition: string | null): string {
 export async function downloadContent(
   url: string,
   formatId: string,
+  onProgress?: (progress: DownloadProgress) => void,
 ): Promise<void> {
-  const response = await fetch(`${getApiBaseUrl()}/content-links/download`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, format_id: formatId }),
-  });
+  const { file, status, contentType, contentDisposition } =
+    await new Promise<{
+      file: Blob;
+      status: number;
+      contentType: string;
+      contentDisposition: string | null;
+    }>((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", `${getApiBaseUrl()}/content-links/download`);
+      request.responseType = "blob";
+      request.setRequestHeader("Content-Type", "application/json");
+      request.onprogress = (event) => {
+        const contentLength = Number(
+          request.getResponseHeader("Content-Length"),
+        );
+        const headerTotal =
+          Number.isFinite(contentLength) && contentLength > 0
+            ? contentLength
+            : null;
+        onProgress?.({
+          loaded: event.loaded,
+          total:
+            event.lengthComputable && event.total > 0
+              ? event.total
+              : headerTotal,
+        });
+      };
+      request.onerror = () => {
+        reject(new Error("Le téléchargement de cette vidéo a échoué."));
+      };
+      request.onabort = () => {
+        reject(new Error("Le téléchargement de cette vidéo a été interrompu."));
+      };
+      request.onload = () => {
+        if (!(request.response instanceof Blob)) {
+          reject(new Error("L’API a renvoyé une réponse invalide."));
+          return;
+        }
+        resolve({
+          file: request.response,
+          status: request.status,
+          contentType: request.getResponseHeader("Content-Type") ?? "",
+          contentDisposition: request.getResponseHeader("Content-Disposition"),
+        });
+      };
+      request.send(JSON.stringify({ url, format_id: formatId }));
+    });
 
-  if (!response.ok) {
-    let payload: ApiEnvelope;
+  if (
+    status < 200 ||
+    status >= 300 ||
+    contentType.toLowerCase().includes("application/json")
+  ) {
+    let payload: unknown;
     try {
-      payload = (await response.json()) as ApiEnvelope;
+      payload = JSON.parse(await file.text());
     } catch {
       throw new Error("Le téléchargement de cette vidéo a échoué.");
     }
@@ -130,30 +181,16 @@ export async function downloadContent(
     );
   }
 
-  const contentType = response.headers.get("Content-Type") ?? "";
-  if (contentType.toLowerCase().includes("application/json")) {
-    let payload: ApiEnvelope;
-    try {
-      payload = (await response.json()) as ApiEnvelope;
-    } catch {
-      throw new Error("L’API a renvoyé une réponse invalide.");
-    }
-    throw new Error(
-      getErrorMessage(payload) ??
-        "L’API a renvoyé une réponse de téléchargement invalide.",
-    );
-  }
-
-  const file = await response.blob();
   if (file.size === 0 || file.size > 100_000_000) {
     throw new Error("Le fichier reçu dépasse les limites de téléchargement.");
   }
+  onProgress?.({ loaded: file.size, total: file.size });
 
   const objectUrl = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = objectUrl;
   link.download = getDownloadFilename(
-    response.headers.get("Content-Disposition"),
+    contentDisposition,
   );
   link.style.display = "none";
   document.body.append(link);
