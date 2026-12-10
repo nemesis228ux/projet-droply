@@ -8,11 +8,12 @@ from unittest.mock import MagicMock, patch
 from urllib.request import Request
 
 from app.integrations.youtube_options_adapter import (
-    MAX_CONTENT_DURATION_SECONDS,
-    MAX_CONTENT_SIZE_BYTES,
     YoutubeOptionsIssue,
     _ANALYSIS_CONCURRENCY,
-    _ContentTooLargeError,
+    get_youtube_options,
+)
+from app.integrations.youtube_metadata import extract_youtube_options as _extract_options
+from app.integrations.youtube_network import (
     _LimitedReader,
     _PinnedHTTPSConnection,
     _PinnedHTTPSHandler,
@@ -20,10 +21,13 @@ from app.integrations.youtube_options_adapter import (
     _SafeRedirectHandler,
     _SafeUrllibRH,
     _SafeYoutubeDL,
-    _extract_options,
     _resolve_public_addresses,
     _validate_youtube_url,
-    get_youtube_options,
+)
+from app.integrations.youtube_options_models import (
+    MAX_CONTENT_DURATION_SECONDS,
+    MAX_CONTENT_SIZE_BYTES,
+    _ContentTooLargeError,
 )
 
 
@@ -104,7 +108,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
 
         self.assertEqual(headers["Accept-Encoding"], "identity")
 
-    @patch("app.integrations.youtube_options_adapter.socket.getaddrinfo")
+    @patch("app.integrations.youtube_network.socket.getaddrinfo")
     def test_dns_resolution_rejects_private_destinations(
         self,
         getaddrinfo: MagicMock,
@@ -132,7 +136,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             200,
         )
         with patch(
-            "app.integrations.youtube_options_adapter.MAX_METADATA_RESPONSE_BYTES",
+            "app.integrations.youtube_network.MAX_METADATA_RESPONSE_BYTES",
             4,
         ):
             _ResponseSizeHandler().http_response(None, response)
@@ -140,8 +144,8 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         with self.assertRaises(OSError):
             response.read()
 
-    @patch("app.integrations.youtube_options_adapter.socket.socket")
-    @patch("app.integrations.youtube_options_adapter._resolve_public_addresses")
+    @patch("app.integrations.youtube_network.socket.socket")
+    @patch("app.integrations.youtube_network._resolve_public_addresses")
     def test_https_connection_uses_the_validated_ip(
         self,
         resolve_addresses: MagicMock,
@@ -170,7 +174,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         )
         self.assertIs(connection.sock, tls_socket)
 
-    @patch("app.integrations.youtube_options_adapter._SafeYoutubeDL")
+    @patch("app.integrations.youtube_metadata._SafeYoutubeDL")
     def test_extraction_returns_only_sanitized_format_fields(
         self,
         youtube_dl_class: MagicMock,
@@ -207,7 +211,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         self.assertEqual(options.formats[0].format_id, "22")
         self.assertNotIn("url", options.formats[0].__dict__)
 
-    @patch("app.integrations.youtube_options_adapter._SafeYoutubeDL")
+    @patch("app.integrations.youtube_metadata._SafeYoutubeDL")
     def test_extraction_groups_similar_formats_by_largest_estimate(
         self,
         youtube_dl_class: MagicMock,
@@ -261,7 +265,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             [5_000_000, 1_000_000],
         )
 
-    @patch("app.integrations.youtube_options_adapter._SafeYoutubeDL")
+    @patch("app.integrations.youtube_metadata._SafeYoutubeDL")
     def test_rejects_content_over_duration_limit(
         self,
         youtube_dl_class: MagicMock,
@@ -276,7 +280,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         with self.assertRaises(OverflowError):
             _extract_options("https://youtube.com/watch?v=abc")
 
-    @patch("app.integrations.youtube_options_adapter._SafeYoutubeDL")
+    @patch("app.integrations.youtube_metadata._SafeYoutubeDL")
     def test_rejects_formats_over_estimated_size_limit(
         self,
         youtube_dl_class: MagicMock,
@@ -333,6 +337,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         self.assertEqual(result.data.title, "A test video")
         command = run.call_args.args[0]
         self.assertNotIn(url, command)
+        self.assertIn("app.integrations.youtube_options_worker", command)
         self.assertEqual(json.loads(run.call_args.kwargs["input"]), {"url": url})
 
     @patch("app.integrations.youtube_options_adapter.subprocess.run")
@@ -396,7 +401,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             _ANALYSIS_CONCURRENCY.release()
 
     @patch("app.integrations.youtube_options_adapter.subprocess.run")
-    @patch("app.integrations.youtube_options_adapter.socket.getaddrinfo")
+    @patch("app.integrations.youtube_network.socket.getaddrinfo")
     def test_unsupported_host_is_rejected_before_dns_or_worker_start(
         self,
         getaddrinfo: MagicMock,
