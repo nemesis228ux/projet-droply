@@ -1,5 +1,9 @@
 # React + TypeScript + Vite
 
+Set `VITE_API_BASE_URL` to the backend API base. For local development, copy
+`.env.example` to `.env.local`; this variable is public and must not contain
+secrets.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

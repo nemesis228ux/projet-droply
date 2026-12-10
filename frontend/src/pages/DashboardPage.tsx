@@ -3,17 +3,45 @@ import { useState } from "react";
 import { HistoryItem } from "../components/history/HistoryItem";
 import { UrlEntryForm } from "../components/UrlEntryForm";
 import { mockHistory } from "../data/mockHistory";
+import { getContentOptions, type ContentOptions } from "../lib/contentLinks";
 
 type DashboardPageProps = {
   url: string;
   onUrlChange: (value: string) => void;
 };
 
+function formatDuration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
 export function DashboardPage({
   url,
   onUrlChange,
 }: Readonly<DashboardPageProps>) {
-  const [showPreview, setShowPreview] = useState(false);
+  const [contentOptions, setContentOptions] = useState<ContentOptions | null>(
+    null,
+  );
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const analyzeContent = async () => {
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+    setContentOptions(null);
+    try {
+      setContentOptions(await getContentOptions(url));
+    } catch (error) {
+      setAnalysisError(
+        error instanceof Error
+          ? error.message
+          : "L’analyse de cette vidéo a échoué.",
+      );
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
   return (
     <div>
@@ -45,10 +73,12 @@ export function DashboardPage({
             value={url}
             onChange={(value) => {
               onUrlChange(value);
-              setShowPreview(false);
+              setContentOptions(null);
+              setAnalysisError(null);
             }}
-            onSubmit={() => setShowPreview(true)}
-            submitLabel="Analyser le lien"
+            onSubmit={analyzeContent}
+            submitLabel={isAnalyzing ? "Analyse en cours…" : "Voir les options"}
+            disabled={isAnalyzing}
           />
         </div>
 
@@ -86,23 +116,67 @@ export function DashboardPage({
         </aside>
       </section>
 
-      {showPreview && (
+      {analysisError && (
+        <p
+          role="alert"
+          className="mt-3.5 rounded-[10px] border border-[#f2c8c8] bg-[#fff6f6] p-3.25 text-base text-[#9b3434] dark:border-[#613737] dark:bg-[#321f24] dark:text-[#ffb4b4]"
+        >
+          {analysisError}
+        </p>
+      )}
+
+      {contentOptions && (
         <output className="mt-3.5 flex items-center gap-2.75 rounded-[10px] border border-[#ccebdc] bg-[#f5fcf8] p-3.25 dark:border-[#24523f] dark:bg-[#1c302a]">
           <span className="grid size-7.5 shrink-0 place-items-center rounded-[9px] bg-[#dff5e9] text-[#16835d]">
             <ArrowRight size={17} />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <strong className="text-base text-[#192338] dark:text-[#edf2fb]">
-              Votre lien est prêt
+              {contentOptions.title}
             </strong>
             <p className="mt-1 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
-              L’analyse réelle sera connectée dans une prochaine étape du
-              projet.
+              {contentOptions.formats.length} option(s) trouvée(s). Plafond
+              d’analyse :{" "}
+              {Math.round(
+                contentOptions.max_estimated_size_bytes / 1_000_000,
+              )}{" "}
+              Mo
+              {contentOptions.duration_seconds !== null &&
+                ` · Durée : ${formatDuration(contentOptions.duration_seconds)}`}
+              .
             </p>
+            <ul className="mt-2 grid gap-1.5">
+              {contentOptions.formats.map((format) => (
+                <li
+                  className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg border border-[#e8edf4] bg-white/70 px-3 py-2 text-base text-[#27344a] dark:border-[#2b374a] dark:bg-[#171f2e]/70 dark:text-[#edf2fb]"
+                  key={format.format_id}
+                >
+                  <span className="min-w-12 font-semibold">
+                    {format.resolution ?? "Audio"}
+                  </span>
+                  <span className="rounded bg-[#f1f5fb] px-1.5 py-0.5 text-sm font-semibold uppercase text-[#52627a] dark:bg-[#263247] dark:text-[#c5d0e0]">
+                    {format.extension}
+                  </span>
+                  <span className="text-[#748197] dark:text-[#a0aec2]">
+                    {format.has_video && format.has_audio
+                      ? "Vidéo + audio"
+                      : format.has_video
+                        ? "Vidéo seule"
+                        : "Audio seul"}
+                  </span>
+                  {format.file_size_estimate_bytes && (
+                    <span className="text-[#748197] dark:text-[#a0aec2]">
+                      ~
+                      {Math.round(
+                        format.file_size_estimate_bytes / 1_000_000,
+                      )}{" "}
+                      Mo
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
-          <span className="ml-auto rounded-full bg-[#f7f9fc] px-2 py-1 text-base font-semibold text-[#748197] dark:bg-[#111724] dark:text-[#a0aec2] max-[650px]:hidden">
-            Aperçu
-          </span>
         </output>
       )}
 

@@ -116,8 +116,7 @@ responsibilities; it is not permission to reorganize existing code.
 - `app/common/`: shared result types, errors, constants, messages, and pure
   utilities.
 - `app/integrations/`: provider-specific clients/adapters and media-source
-  integrations. This directory is not present in the current scaffold; add it
-  only when an approved Droply source requires an external integration.
+  integrations. Sprint 3 adds the guarded YouTube options adapter here.
 - `app/repositories/`: adapter wrappers around integration/data operations
   when the service needs a repository boundary. No database repository is
   required for user history in the MVP.
@@ -126,17 +125,16 @@ responsibilities; it is not permission to reorganize existing code.
 - `app/settings/`: application lifespan, startup/shutdown setup, and CORS
   configuration, following the scaffold.
 - `tests/`: focused API, service, utility, and integration protocol tests.
-  Sprint 2 adds focused content-link validation and API tests under this
-  directory.
+  Sprint 2 adds content-link validation tests; Sprint 3 adds options,
+  transport-safety, and API tests under this directory.
 
 ### Current Droply scaffold and naming
 
 The current backend contains a versioned router with `base_router.py` and
 `example_router.py`, shared schemas under `app/schemas/shared/`, and the
-`ServiceResult` wrapper in `app/services/__init__.py`. Sprint 2 adds a local
-content-link validation route, request/response schemas, and a service. It
-does not retrieve provider metadata or make outbound requests. No provider
-adapters are present.
+`ServiceResult` wrapper in `app/services/__init__.py`. Sprint 2 added local
+content-link validation. Sprint 3 adds a YouTube options route and a guarded
+provider adapter; the validation route remains network-free.
 
 Feature descriptions in this document define responsibilities, not filenames.
 Choose any new module names from the approved Droply use case and the real
@@ -156,10 +154,11 @@ The backend accepts a user-submitted content link as untrusted input. The
 initial locally recognized domains are `youtube.com`, `youtu.be`, and
 `vimeo.com`. Recognition only classifies the URL host; it does not confirm
 that a particular content item is available, authorized, or downloadable.
-These domains are not permission to make outbound requests. Any future
-provider adapter must be separately reviewed for source terms, host
-restrictions, redirect validation, DNS rebinding, and resource limits before
-it is enabled.
+These domains are not permission to make outbound requests. Sprint 3 enables
+external analysis only for YouTube through the guarded adapter described in
+section 5.3. Vimeo remains local-only. Any additional provider must be reviewed
+for source terms, host restrictions, redirect validation, DNS rebinding, and
+resource limits before it is enabled.
 
 Validation must:
 
@@ -173,8 +172,10 @@ Validation must:
 - Reject unsupported hosts before any outbound request.
 - Never fetch arbitrary submitted URLs as a generic proxy.
 
-The analyzer may inspect the submitted URL string locally. It must not fetch the
-submitted URL merely to decide whether it is syntactically valid or supported.
+The validation endpoint may inspect the submitted URL locally but must not
+fetch it merely to decide whether it is syntactically valid or supported. The
+options endpoint may contact its explicitly supported provider only after this
+local validation succeeds.
 
 ### 5.3 Source analysis and available options
 
@@ -193,6 +194,16 @@ Return only fields the source actually provides, for example:
 
 Do not fabricate format availability, quality, duration, or file-size estimates.
 Do not expose provider credentials or internal adapter details.
+
+Sprint 3 adds `POST {API_PREFIX}/content-links/options`. It currently analyzes
+YouTube links only. The integration uses yt-dlp with `download=False`; it does
+not transfer media or expose provider stream URLs. Vimeo remains locally
+recognized but is not enabled for external analysis.
+
+The analysis is limited to 25 seconds, one concurrent operation per process,
+30 returned formats, a one-hour maximum duration, and a 100 MB maximum
+estimated format size. Metadata responses are capped at 10 MiB. Estimated
+sizes may be absent and are not a transfer-time size guarantee.
 
 ### 5.4 Download and file transfer
 
@@ -299,6 +310,13 @@ strict destination control mandatory.
   proxy settings to providers.
 - Never request cloud metadata endpoints or internal service addresses.
 - Apply rate limits and concurrency limits to expensive endpoints.
+
+The Sprint 3 YouTube adapter uses HTTPS only, a fixed host allowlist (including
+the exact `manifest.googlevideo.com` hostname for format manifests), redirect
+revalidation, public-IP validation, and a connection pinned to the validated
+address. It disables environment proxies and uses only the guarded urllib
+request handler. Do not broaden the allowlist or enable another yt-dlp network
+handler without equivalent redirect and destination controls.
 
 If a provider's documented workflow cannot be implemented without weakening
 these controls, do not support that provider in the MVP.

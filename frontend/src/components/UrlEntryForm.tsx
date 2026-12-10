@@ -8,6 +8,7 @@ type UrlEntryFormProps = {
   onChange: (value: string) => void;
   onSubmit: () => void;
   submitLabel: string;
+  disabled?: boolean;
   id?: string;
 };
 
@@ -16,6 +17,7 @@ export function UrlEntryForm({
   onChange,
   onSubmit,
   submitLabel,
+  disabled = false,
   id = "source-url",
 }: Readonly<UrlEntryFormProps>) {
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
@@ -40,6 +42,7 @@ export function UrlEntryForm({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           required
+          disabled={disabled}
           className="h-11.5 min-w-0 border-0 bg-transparent p-0 text-base shadow-none focus-visible:ring-0 dark:text-[#edf2fb] max-[560px]:h-10.5 max-[560px]:text-base"
         />
       </div>
@@ -47,6 +50,7 @@ export function UrlEntryForm({
         className="min-h-12 justify-center gap-2 rounded-[10px] bg-[#2366f1] text-base font-semibold text-white hover:bg-[#1d56d4] max-[560px]:min-h-11.25 max-[560px]:text-base"
         size="lg"
         type="submit"
+        disabled={disabled}
       >
         {submitLabel}
         <ArrowRight size={17} aria-hidden="true" />

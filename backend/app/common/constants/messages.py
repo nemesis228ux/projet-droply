@@ -10,3 +10,18 @@ class Messages:
     CONTENT_LINK_RECOGNIZED = (
         "Domaine reconnu. L'analyse des métadonnées n'est pas encore disponible."
     )
+    CONTENT_OPTIONS_UNAVAILABLE = (
+        "Les options de cette vidéo sont momentanément indisponibles."
+    )
+    CONTENT_OPTIONS_TOO_LONG = (
+        "La durée de cette vidéo dépasse la limite de traitement."
+    )
+    CONTENT_OPTIONS_TOO_LARGE = (
+        "Aucun format estimé ne respecte la limite de taille de 100 Mo."
+    )
+    CONTENT_OPTIONS_BUSY = (
+        "L'analyse est déjà occupée. Réessayez dans quelques instants."
+    )
+    CONTENT_OPTIONS_TIMEOUT = (
+        "L'analyse a dépassé le délai autorisé. Réessayez plus tard."
+    )

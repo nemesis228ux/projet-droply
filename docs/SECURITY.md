@@ -9,6 +9,8 @@
 - Appliquer des délais, limites de taille et limites de redirections.
 - Ne pas exposer le backend comme proxy URL générique.
 
+L'analyse YouTube du Sprint 3 utilise HTTPS et une liste d'hôtes exacte, incluant `manifest.googlevideo.com` pour lire les manifestes de formats. Elle revalide les redirections, valide les IP publiques et épingle la connexion à l'adresse validée. Les proxys d'environnement sont désactivés et les réponses de métadonnées sont limitées à 10 Mio. Les tests automatisés simulent les réponses et ne contactent pas YouTube.
+
 ## Fichiers temporaires
 
 - Utiliser un emplacement temporaire contrôlé.
