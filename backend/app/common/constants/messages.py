@@ -25,3 +25,21 @@ class Messages:
     CONTENT_OPTIONS_TIMEOUT = (
         "L'analyse a dépassé le délai autorisé. Réessayez plus tard."
     )
+    CONTENT_DOWNLOAD_UNAVAILABLE = (
+        "Le téléchargement de cette option est momentanément indisponible."
+    )
+    CONTENT_DOWNLOAD_FORMAT_UNAVAILABLE = (
+        "Le format choisi n'est plus disponible. Relancez l'analyse des options."
+    )
+    CONTENT_DOWNLOAD_TOO_LARGE = (
+        "Le fichier obtenu dépasse la limite de transfert de 100 Mo."
+    )
+    CONTENT_DOWNLOAD_BUSY = (
+        "Un téléchargement est déjà en cours. Réessayez dans quelques instants."
+    )
+    CONTENT_DOWNLOAD_TIMEOUT = (
+        "Le téléchargement a dépassé le délai autorisé et a été interrompu."
+    )
+    CONTENT_DOWNLOAD_FFMPEG_UNAVAILABLE = (
+        "Le service de fusion audio et vidéo est indisponible."
+    )

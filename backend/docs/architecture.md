@@ -214,11 +214,14 @@ The chosen implementation must be compatible with a single Render Free web
 service. Do not assume a durable background worker, Redis, persistent queue,
 persistent disk, or always-on process.
 
-Before implementation, choose and document a transfer strategy that the
-actual provider tooling and Render Free runtime can support. Options may
-include a bounded request/response stream or a short-lived in-process operation.
-Do not add a task-status API unless there is a reliable way to track that
-operation for its lifetime and the frontend needs it.
+The MVP uses one synchronous, bounded request/response operation per backend
+process. yt-dlp runs in a short-lived subprocess, writes to a generated
+temporary directory, and the API streams the completed file to the browser.
+The subprocess is limited to 180 seconds and one concurrent transfer per
+process. Actual output is capped at 100 MB, and the existing one-hour content
+duration limit also applies. Adaptive video and audio streams are merged with
+the FFmpeg executable supplied by `imageio-ffmpeg`. There is no task-status
+endpoint, durable queue, progress guarantee, or resumable transfer.
 
 Requirements:
 
@@ -234,6 +237,11 @@ Requirements:
 - Do not claim that interrupted downloads can always resume.
 - Do not store the downloaded media in IndexedDB; the browser handles the
   resulting file download.
+- Validate the selected format ID against a fresh metadata analysis; never
+  accept or return a provider stream URL.
+- Allow provider media requests only to HTTPS YouTube hosts and scoped
+  `googlevideo.com` subdomains, with public-IP validation, pinned connections,
+  and redirect revalidation.
 
 A restart, sleep/wake cycle, or instance replacement on Render Free can
 interrupt a download. The UI and API must communicate this limitation.
@@ -317,8 +325,8 @@ bounded result types, `youtube_network.py` owns guarded outbound transport,
 `youtube_metadata.py` extracts and sanitizes provider metadata, and
 `youtube_options_worker.py` implements the bounded subprocess protocol.
 
-The adapter uses HTTPS only, a fixed host allowlist (including the exact
-`manifest.googlevideo.com` hostname for format manifests), redirect
+The adapter uses HTTPS only, a fixed host allowlist (including scoped
+`googlevideo.com` subdomains for format manifests and media), redirect
 revalidation, public-IP validation, and a connection pinned to the validated
 address. It disables environment proxies and uses only the guarded urllib
 request handler. Do not broaden the allowlist or enable another yt-dlp network
@@ -468,6 +476,8 @@ approved as a future change to the zero-cost constraint.
 | File storage | Temporary only | Render Free filesystem is ephemeral |
 | Deployment | Vercel Hobby + Render Free | Strict zero-cost target |
 | Worker/queue | None | No paid worker or durable queue dependency |
+| Media transfer | Synchronous, bounded request/response | No durable task state; interruptions are not resumable |
+| FFmpeg | `imageio-ffmpeg` packaged executable | Merge adaptive audio/video streams without a system service |
 | User mode | Guest | Simplifies MVP and privacy boundary |
 | API responses | Shared project wrappers | Consistency with backend conventions |
 

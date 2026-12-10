@@ -13,6 +13,7 @@ from app.integrations.youtube_options_models import (
     YoutubeFormatOption,
     YoutubeOptions,
     _ContentTooLargeError,
+    is_safe_thumbnail_url,
 )
 
 
@@ -167,6 +168,13 @@ def _clean_title(info: dict) -> str:
     return " ".join(clean_title.split())[:200] or "YouTube video"
 
 
+def _extract_thumbnail_url(info: dict) -> str | None:
+    thumbnail_url = info.get("thumbnail")
+    if isinstance(thumbnail_url, str) and is_safe_thumbnail_url(thumbnail_url):
+        return thumbnail_url
+    return None
+
+
 def extract_youtube_options(url: str) -> YoutubeOptions:
     classification = classify_content_link(url)
     if classification.is_error() or classification.data != ContentSource.YOUTUBE:
@@ -182,12 +190,14 @@ def extract_youtube_options(url: str) -> YoutubeOptions:
         duration_seconds=duration,
         max_estimated_size_bytes=MAX_CONTENT_SIZE_BYTES,
         formats=tuple(format_options),
+        thumbnail_url=_extract_thumbnail_url(info),
     )
 
 
 def options_to_dict(options: YoutubeOptions) -> dict[str, object]:
     return {
         "title": options.title,
+        "thumbnail_url": options.thumbnail_url,
         "duration_seconds": options.duration_seconds,
         "max_estimated_size_bytes": options.max_estimated_size_bytes,
         "formats": [

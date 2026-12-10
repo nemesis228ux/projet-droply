@@ -5,6 +5,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@keyframes indeterminate-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 :root {
   font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   color: #172033;

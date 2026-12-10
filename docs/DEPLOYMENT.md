@@ -30,6 +30,9 @@ Aucun secret ne doit être préfixé par `VITE_`.
 5. Ajouter les variables d'environnement backend.
 6. Configurer les origines CORS exactes du frontend.
 7. Vérifier `/health` après déploiement.
+8. Conserver `imageio-ffmpeg` dans les dépendances backend : sa wheel fournit
+   le binaire FFmpeg utilisé pour fusionner les pistes audio/vidéo. Vérifier
+   que la wheel Linux compatible est disponible lors du build Render.
 
 ## Limites importantes de Render Free
 
@@ -47,6 +50,7 @@ Concevoir le MVP avec des traitements courts et bornés, une faible concurrence,
 - CORS limité aux domaines nécessaires.
 - Secrets configurés dans Render, jamais commités.
 - Limites de taille/durée activées.
+- Le binaire FFmpeg est disponible dans l'environnement de build et d'exécution.
 - Nettoyage des fichiers temporaires testé.
 - Historique vérifié dans plusieurs navigateurs et après rechargement.
 - Aucune donnée d'historique envoyée à l'API.

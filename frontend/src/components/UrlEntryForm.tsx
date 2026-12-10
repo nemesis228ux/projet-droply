@@ -1,4 +1,4 @@
-import { ArrowRight, Link2 } from "lucide-react";
+import { ArrowRight, Link2, LoaderCircle } from "lucide-react";
 import type { SubmitEvent } from "react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -8,6 +8,7 @@ type UrlEntryFormProps = {
   onChange: (value: string) => void;
   onSubmit: () => void;
   submitLabel: string;
+  isSubmitting?: boolean;
   disabled?: boolean;
   id?: string;
 };
@@ -17,6 +18,7 @@ export function UrlEntryForm({
   onChange,
   onSubmit,
   submitLabel,
+  isSubmitting = false,
   disabled = false,
   id = "source-url",
 }: Readonly<UrlEntryFormProps>) {
@@ -52,8 +54,16 @@ export function UrlEntryForm({
         type="submit"
         disabled={disabled}
       >
+        {isSubmitting ? (
+          <LoaderCircle
+            size={17}
+            aria-hidden="true"
+            className="animate-spin"
+          />
+        ) : (
+          <ArrowRight size={17} aria-hidden="true" />
+        )}
         {submitLabel}
-        <ArrowRight size={17} aria-hidden="true" />
       </Button>
     </form>
   );

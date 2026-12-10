@@ -86,6 +86,7 @@ class ContentOptionsService:
             data=ContentOptionsResponse(
                 source=ContentSource.YOUTUBE,
                 title=options.title,
+                thumbnail_url=options.thumbnail_url,
                 duration_seconds=options.duration_seconds,
                 max_estimated_size_bytes=options.max_estimated_size_bytes,
                 formats=[

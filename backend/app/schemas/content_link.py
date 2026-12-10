@@ -14,6 +14,17 @@ class ContentLinkValidationRequest(BaseModel):
     url: str = Field(min_length=1, max_length=MAX_CONTENT_LINK_LENGTH)
 
 
+class ContentDownloadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    url: str = Field(min_length=1, max_length=MAX_CONTENT_LINK_LENGTH)
+    format_id: str = Field(
+        min_length=1,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9._+-]+$",
+    )
+
+
 class ContentLinkValidationResponse(BaseModel):
     source: ContentSource
     analysis_available: bool = False
@@ -36,6 +47,7 @@ class ContentOptionsResponse(BaseModel):
 
     source: ContentSource
     title: str = Field(min_length=1, max_length=200)
+    thumbnail_url: str | None = Field(default=None, max_length=MAX_CONTENT_LINK_LENGTH)
     duration_seconds: int | None = Field(default=None, ge=0, le=3600)
     max_estimated_size_bytes: int = Field(gt=0)
     formats: list[ContentFormatOption] = Field(min_length=1, max_length=30)

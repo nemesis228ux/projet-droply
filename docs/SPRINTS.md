@@ -45,12 +45,22 @@ Critère : endpoint d'options et UI cohérents, tests réseau simulés réussis.
 
 ## Sprint 4 — Transfert temporaire
 
-- Implémenter un traitement compatible avec les limites Render Free.
-- Transférer le fichier au navigateur.
-- Nettoyer les fichiers temporaires.
-- Gérer erreurs, interruptions et limites de concurrence.
+- Ajouter un endpoint YouTube recevant le lien et un identifiant de format validé, jamais une URL de flux.
+- Télécharger dans un dossier temporaire généré côté serveur; fusionner les pistes audio/vidéo adaptatives avec FFmpeg.
+- Limiter le transfert à 100 Mo réels, une heure de contenu, 180 secondes et une opération concurrente par processus.
+- Streamer le fichier au navigateur avec un nom sûr et nettoyer le temporaire en fin d'envoi ou d'échec.
+- Signaler les erreurs, interruptions et limites; ne pas promettre de reprise ni de progression.
 
-Critère : test de bout en bout sur un contenu de test autorisé.
+Critère : tests réseau simulés réussis et test manuel de bout en bout sur un contenu autorisé. Render Free peut interrompre un transfert; les opérations ne sont ni durables ni reprenables.
+
+## Sprint 4.1 — Miniatures de contenu
+
+- Ajouter une miniature YouTube facultative aux métadonnées et au contrat d'options.
+- N'accepter que les URL HTTPS de l'hôte exact `i.ytimg.com`; ne pas créer de proxy générique.
+- Afficher la miniature dans le panneau d'options avec un fallback lorsqu'elle est absente ou inaccessible.
+- Documenter que le navigateur charge directement l'image depuis le fournisseur.
+
+Critère : tests de validation d'hôte et de contrat réussis; l'interface reste utilisable quand la miniature est absente ou échoue.
 
 ## Sprint 5 — Historique IndexedDB
 
