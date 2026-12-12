@@ -1,15 +1,12 @@
+import type { ContentOptions, HistoryEntry } from "@/types/app";
 import { Clock3, Info } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ContentOptionsPanel } from "../components/content/ContentOptionsPanel";
 import { HistoryItem } from "../components/history/HistoryItem";
 import { UrlEntryForm } from "../components/UrlEntryForm";
-import { mockHistory } from "../data/mockHistory";
-import {
-  downloadContent,
-  getContentOptions,
-} from "../lib/contentLinks";
 import type { DownloadProgress } from "../lib/contentLinks";
-import type { ContentOptions } from "@/types/app";
+import { downloadContent, getContentOptions } from "../lib/contentLinks";
+import { addHistoryEntry, getHistoryEntries } from "../lib/historyStorage";
 
 type DashboardPageProps = {
   url: string;
@@ -26,10 +23,35 @@ export function DashboardPage({
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [downloadingFormat, setDownloadingFormat] = useState<string | null>(null);
+  const [downloadingFormat, setDownloadingFormat] = useState<string | null>(
+    null,
+  );
   const [selectedFormatId, setSelectedFormatId] = useState("");
   const [downloadProgress, setDownloadProgress] =
     useState<DownloadProgress | null>(null);
+  const [recentHistory, setRecentHistory] = useState<HistoryEntry[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getHistoryEntries()
+      .then((entries) => {
+        if (isCurrent) {
+          setRecentHistory(entries.slice(0, 2));
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setHistoryError(
+            "L’historique local est indisponible sur cet appareil.",
+          );
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const analyzeContent = async () => {
     setIsAnalyzing(true);
@@ -56,6 +78,15 @@ export function DashboardPage({
     if (!selectedFormatId) {
       return;
     }
+    const selectedFormat = contentOptions?.formats.find(
+      (format) => format.format_id === selectedFormatId,
+    );
+    if (!contentOptions || !selectedFormat) {
+      setDownloadError(
+        "Le format sélectionné n’est plus disponible. Relancez l’analyse.",
+      );
+      return;
+    }
 
     setDownloadingFormat(selectedFormatId);
     setDownloadError(null);
@@ -64,6 +95,28 @@ export function DashboardPage({
     try {
       await downloadContent(url, selectedFormatId, setDownloadProgress);
       downloadCompleted = true;
+      try {
+        const entry = await addHistoryEntry({
+          title: contentOptions.title,
+          source: new URL(url).hostname,
+          format: `${selectedFormat.extension.toUpperCase()} · ${
+            selectedFormat.resolution ??
+            (selectedFormat.has_video ? "Vidéo" : "Audio")
+          }`,
+          completedAt: new Date().toISOString(),
+        });
+        setRecentHistory((entries) =>
+          [entry, ...entries.filter((item) => item.id !== entry.id)].slice(
+            0,
+            2,
+          ),
+        );
+        setHistoryError(null);
+      } catch {
+        setHistoryError(
+          "Le téléchargement est terminé, mais l’historique local n’a pas pu être enregistré.",
+        );
+      }
     } catch (error) {
       setDownloadError(
         error instanceof Error
@@ -189,22 +242,30 @@ export function DashboardPage({
       <section className="mt-5.5 min-[651px]:mt-6.75">
         <div className="mb-2.5 flex items-end justify-between">
           <div>
-            <span className="text-base font-extrabold tracking-[1.15px] text-[#4774c9] dark:text-[#8eb0ff]">
-              POUR REPRENDRE
-            </span>
             <h2 className="mt-1 text-base font-bold text-[#192338] dark:text-[#edf2fb]">
               Activité récente
             </h2>
           </div>
           <span className="rounded-full bg-[#f7f9fc] px-2 py-1 text-base font-semibold text-[#748197] dark:bg-[#171f2e] dark:text-[#a0aec2]">
-            Exemples
+            {recentHistory.length} récente(s)
           </span>
         </div>
         <div className="overflow-hidden rounded-[13px] border border-[#e8edf4] bg-white px-2.75 shadow-[0_3px_12px_#20345a08] dark:border-[#2b374a] dark:bg-[#171f2e] min-[651px]:px-4.25">
-          {mockHistory.slice(0, 2).map((entry) => (
-            <HistoryItem entry={entry} key={entry.id} />
-          ))}
+          {recentHistory.length > 0 ? (
+            recentHistory.map((entry) => (
+              <HistoryItem entry={entry} key={entry.id} />
+            ))
+          ) : (
+            <p className="py-5 text-center text-base text-[#748197] dark:text-[#a0aec2]">
+              Aucun téléchargement réussi pour le moment.
+            </p>
+          )}
         </div>
+        {historyError && (
+          <output className="mt-2 text-base text-[#9b3434] dark:text-[#ffb4b4]">
+            {historyError}
+          </output>
+        )}
       </section>
     </div>
   );
