@@ -4,16 +4,21 @@ import { useState } from "react";
 type ContentThumbnailProps = {
   src: string | null;
   title: string;
+  compact?: boolean;
 };
 
 export function ContentThumbnail({
   src,
   title,
+  compact = false,
 }: Readonly<ContentThumbnailProps>) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const containerClass = compact
+    ? "relative aspect-video w-20 shrink-0 overflow-hidden rounded-[8px] border border-[#e8edf4] bg-[#edf2f8] max-[650px]:w-16 dark:border-[#2b374a] dark:bg-[#202b3d]"
+    : "relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] border border-[#e8edf4] bg-[#edf2f8] sm:max-w-52 dark:border-[#2b374a] dark:bg-[#202b3d]";
 
   return (
-    <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-[10px] border border-[#e8edf4] bg-[#edf2f8] sm:max-w-52 dark:border-[#2b374a] dark:bg-[#202b3d]">
+    <div className={containerClass}>
       {src && failedSrc !== src ? (
         <img
           src={src}

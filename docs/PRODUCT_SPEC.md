@@ -20,7 +20,7 @@ MVP en mode invité. Aucun compte ni synchronisation cloud n'est nécessaire.
 
 ## Historique
 
-L'historique est une liste de métadonnées sur les opérations, pas une sauvegarde des fichiers vidéo. Il reste sur le navigateur et l'appareil qui l'a créé. Il n'est ni envoyé au backend, ni synchronisé.
+L'historique enregistre uniquement les téléchargements terminés avec succès. Il conserve le titre, le domaine source, le format, la date, l'URL de miniature HTTPS approuvée de `i.ytimg.com` si elle est disponible, et une URL YouTube canonique sans paramètres de suivi pour relancer l'analyse. L'URL brute et le fichier vidéo ne sont jamais conservés. Ces données restent dans IndexedDB sur le navigateur et l'appareil qui les a créées; le lien n'est transmis à l'API que lorsque l'utilisateur demande une nouvelle analyse ou un téléchargement. Rien n'est synchronisé.
 
 ## Hors périmètre du MVP
 

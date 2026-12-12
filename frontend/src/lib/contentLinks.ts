@@ -1,4 +1,5 @@
 import type { ApiEnvelope, ContentOptions } from "@/types/app";
+import { isSafeThumbnailUrl } from "./safeThumbnailUrl";
 
 export type DownloadProgress = {
   loaded: number;
@@ -10,7 +11,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function getApiBaseUrl(): string {
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
+  let apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+  while (apiBaseUrl?.endsWith("/")) {
+    apiBaseUrl = apiBaseUrl.slice(0, -1);
+  }
   if (!apiBaseUrl) {
     throw new Error("L’API n’est pas configurée pour cette application.");
   }
@@ -30,22 +34,8 @@ export function isContentOptions(value: unknown): value is ContentOptions {
     return false;
   }
 
-  let hasSafeThumbnailUrl = value.thumbnail_url === null;
-  if (typeof value.thumbnail_url === "string") {
-    try {
-      const thumbnailUrl = new URL(value.thumbnail_url);
-      hasSafeThumbnailUrl =
-        value.thumbnail_url.length <= 2048 &&
-        thumbnailUrl.protocol === "https:" &&
-        thumbnailUrl.hostname === "i.ytimg.com" &&
-        thumbnailUrl.pathname.length > 1 &&
-        thumbnailUrl.username === "" &&
-        thumbnailUrl.password === "" &&
-        (thumbnailUrl.port === "" || thumbnailUrl.port === "443");
-    } catch {
-      hasSafeThumbnailUrl = false;
-    }
-  }
+  const hasSafeThumbnailUrl =
+    value.thumbnail_url === null || isSafeThumbnailUrl(value.thumbnail_url);
 
   return (
     typeof value.title === "string" &&
@@ -61,8 +51,7 @@ export function isContentOptions(value: unknown): value is ContentOptions {
         typeof format.format_id === "string" &&
         typeof format.extension === "string" &&
         ["mp4", "webm", "m4a", "3gp"].includes(format.extension) &&
-        (format.resolution === null ||
-          typeof format.resolution === "string") &&
+        (format.resolution === null || typeof format.resolution === "string") &&
         (format.file_size_estimate_bytes === null ||
           (typeof format.file_size_estimate_bytes === "number" &&
             Number.isFinite(format.file_size_estimate_bytes))) &&
@@ -88,9 +77,10 @@ export async function getContentOptions(url: string): Promise<ContentOptions> {
   }
 
   if (!response.ok || !isRecord(payload) || payload.success !== true) {
-    const message = isRecord(payload) && isRecord(payload.error)
-      ? payload.error.error_message
-      : null;
+    const message =
+      isRecord(payload) && isRecord(payload.error)
+        ? payload.error.error_message
+        : null;
     throw new Error(
       typeof message === "string"
         ? message
@@ -116,7 +106,21 @@ function getDownloadFilename(contentDisposition: string | null): string {
           character.charCodeAt(0) !== 0x7f,
       )
       .join("_");
-  const encodedName = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const encodedMarker = "filename*=UTF-8''";
+  const encodedStart = contentDisposition?.toLowerCase().indexOf(encodedMarker);
+  const encodedEnd =
+    encodedStart === undefined || encodedStart < 0
+      ? -1
+      : contentDisposition!.indexOf(";", encodedStart + encodedMarker.length);
+  const encodedName =
+    encodedStart !== undefined &&
+    encodedStart >= 0 &&
+    encodedEnd !== encodedStart + encodedMarker.length
+      ? contentDisposition!.slice(
+          encodedStart + encodedMarker.length,
+          encodedEnd < 0 ? undefined : encodedEnd,
+        )
+      : undefined;
   if (encodedName) {
     try {
       return sanitizeFilename(decodeURIComponent(encodedName));
@@ -125,7 +129,22 @@ function getDownloadFilename(contentDisposition: string | null): string {
     }
   }
 
-  const fallbackName = contentDisposition?.match(/filename="([^"]+)"/i)?.[1];
+  const fallbackMarker = 'filename="';
+  const fallbackStart = contentDisposition
+    ?.toLowerCase()
+    .indexOf(fallbackMarker);
+  const fallbackValueStart =
+    fallbackStart === undefined || fallbackStart < 0
+      ? -1
+      : fallbackStart + fallbackMarker.length;
+  const fallbackEnd =
+    fallbackValueStart < 0
+      ? -1
+      : contentDisposition!.indexOf('"', fallbackValueStart);
+  const fallbackName =
+    fallbackEnd > fallbackValueStart
+      ? contentDisposition!.slice(fallbackValueStart, fallbackEnd)
+      : undefined;
   return fallbackName ? sanitizeFilename(fallbackName) : "droply-download";
 }
 
@@ -134,53 +153,48 @@ export async function downloadContent(
   formatId: string,
   onProgress?: (progress: DownloadProgress) => void,
 ): Promise<void> {
-  const { file, status, contentType, contentDisposition } =
-    await new Promise<{
-      file: Blob;
-      status: number;
-      contentType: string;
-      contentDisposition: string | null;
-    }>((resolve, reject) => {
-      const request = new XMLHttpRequest();
-      request.open("POST", `${getApiBaseUrl()}/content-links/download`);
-      request.responseType = "blob";
-      request.setRequestHeader("Content-Type", "application/json");
-      request.onprogress = (event) => {
-        const contentLength = Number(
-          request.getResponseHeader("Content-Length"),
-        );
-        const headerTotal =
-          Number.isFinite(contentLength) && contentLength > 0
-            ? contentLength
-            : null;
-        onProgress?.({
-          loaded: event.loaded,
-          total:
-            event.lengthComputable && event.total > 0
-              ? event.total
-              : headerTotal,
-        });
-      };
-      request.onerror = () => {
-        reject(new Error("Le téléchargement de cette vidéo a échoué."));
-      };
-      request.onabort = () => {
-        reject(new Error("Le téléchargement de cette vidéo a été interrompu."));
-      };
-      request.onload = () => {
-        if (!(request.response instanceof Blob)) {
-          reject(new Error("L’API a renvoyé une réponse invalide."));
-          return;
-        }
-        resolve({
-          file: request.response,
-          status: request.status,
-          contentType: request.getResponseHeader("Content-Type") ?? "",
-          contentDisposition: request.getResponseHeader("Content-Disposition"),
-        });
-      };
-      request.send(JSON.stringify({ url, format_id: formatId }));
-    });
+  const { file, status, contentType, contentDisposition } = await new Promise<{
+    file: Blob;
+    status: number;
+    contentType: string;
+    contentDisposition: string | null;
+  }>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `${getApiBaseUrl()}/content-links/download`);
+    request.responseType = "blob";
+    request.setRequestHeader("Content-Type", "application/json");
+    request.onprogress = (event) => {
+      const contentLength = Number(request.getResponseHeader("Content-Length"));
+      const headerTotal =
+        Number.isFinite(contentLength) && contentLength > 0
+          ? contentLength
+          : null;
+      onProgress?.({
+        loaded: event.loaded,
+        total:
+          event.lengthComputable && event.total > 0 ? event.total : headerTotal,
+      });
+    };
+    request.onerror = () => {
+      reject(new Error("Le téléchargement de cette vidéo a échoué."));
+    };
+    request.onabort = () => {
+      reject(new Error("Le téléchargement de cette vidéo a été interrompu."));
+    };
+    request.onload = () => {
+      if (!(request.response instanceof Blob)) {
+        reject(new Error("L’API a renvoyé une réponse invalide."));
+        return;
+      }
+      resolve({
+        file: request.response,
+        status: request.status,
+        contentType: request.getResponseHeader("Content-Type") ?? "",
+        contentDisposition: request.getResponseHeader("Content-Disposition"),
+      });
+    };
+    request.send(JSON.stringify({ url, format_id: formatId }));
+  });
 
   if (
     status < 200 ||
@@ -194,8 +208,7 @@ export async function downloadContent(
       throw new Error("Le téléchargement de cette vidéo a échoué.");
     }
     throw new Error(
-      getErrorMessage(payload) ??
-        "Le téléchargement de cette vidéo a échoué.",
+      getErrorMessage(payload) ?? "Le téléchargement de cette vidéo a échoué.",
     );
   }
 
@@ -207,9 +220,7 @@ export async function downloadContent(
   const objectUrl = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = objectUrl;
-  link.download = getDownloadFilename(
-    contentDisposition,
-  );
+  link.download = getDownloadFilename(contentDisposition);
   link.style.display = "none";
   document.body.append(link);
   link.click();
