@@ -104,6 +104,7 @@ export function DashboardPage({
             (selectedFormat.has_video ? "Vidéo" : "Audio")
           }`,
           completedAt: new Date().toISOString(),
+          thumbnailUrl: contentOptions.thumbnail_url,
         });
         setRecentHistory((entries) =>
           [entry, ...entries.filter((item) => item.id !== entry.id)].slice(

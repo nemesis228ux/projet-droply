@@ -20,7 +20,7 @@ MVP en mode invité. Aucun compte ni synchronisation cloud n'est nécessaire.
 
 ## Historique
 
-L'historique enregistre uniquement les téléchargements terminés avec succès. Il conserve le titre, le domaine source, le format et la date, jamais l'URL complète ni le fichier vidéo. Il reste dans IndexedDB sur le navigateur et l'appareil qui l'a créé; il n'est ni envoyé au backend, ni synchronisé.
+L'historique enregistre uniquement les téléchargements terminés avec succès. Il conserve le titre, le domaine source, le format, la date et, si elle est disponible, l'URL de miniature HTTPS approuvée de `i.ytimg.com`. L'URL complète du contenu et le fichier vidéo ne sont jamais conservés. Toutes ces données restent dans IndexedDB sur le navigateur et l'appareil qui les a créées; elles ne sont ni envoyées au backend, ni synchronisées.
 
 ## Hors périmètre du MVP
 

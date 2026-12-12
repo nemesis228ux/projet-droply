@@ -8,6 +8,7 @@ export type HistoryEntry = {
   source: string
   format: string
   completedAt: string
+  thumbnailUrl: string | null
 }
 
 export type ContentFormatOption = {

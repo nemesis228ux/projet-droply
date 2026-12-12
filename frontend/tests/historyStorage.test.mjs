@@ -13,25 +13,59 @@ test("history entries persist, sort by completion time, and can be deleted", asy
     source: "youtube.com",
     format: "MP4 · 720p",
     completedAt: "2026-12-11T09:00:00.000Z",
+    thumbnailUrl: "https://i.ytimg.com/vi/older/video.jpg",
   });
   const newerEntry = await addHistoryEntry({
     title: "Newer video",
     source: "youtu.be",
     format: "WEBM · 1080p",
     completedAt: "2026-12-12T09:00:00.000Z",
+    thumbnailUrl: null,
   });
+
+  const legacyDatabase = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("droply-local", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const legacyTransaction = legacyDatabase.transaction("history", "readwrite");
+  const legacyWrite = new Promise((resolve, reject) => {
+    legacyTransaction.oncomplete = resolve;
+    legacyTransaction.onerror = () => reject(legacyTransaction.error);
+  });
+  legacyTransaction.objectStore("history").add({
+    title: "Legacy video",
+    source: "youtube.com",
+    format: "MP4 · 480p",
+    completedAt: "2026-12-10T09:00:00.000Z",
+  });
+  await legacyWrite;
+  legacyDatabase.close();
+
+  const entriesWithLegacy = await getHistoryEntries();
+  const legacyEntry = entriesWithLegacy.find(
+    (entry) => entry.title === "Legacy video",
+  );
+  assert.ok(legacyEntry);
+  assert.equal(
+    legacyEntry.thumbnailUrl,
+    null,
+  );
 
   const moduleAfterReload = await import(
     `${new URL("../src/lib/historyStorage.ts", import.meta.url).href}?reload`
   );
-  assert.deepEqual(await moduleAfterReload.getHistoryEntries(), [
-    newerEntry,
-    olderEntry,
-  ]);
+  const reloadedEntries = await moduleAfterReload.getHistoryEntries();
+  assert.deepEqual(reloadedEntries.slice(0, 2), [newerEntry, olderEntry]);
+  assert.equal(
+    reloadedEntries.find((entry) => entry.title === "Legacy video")
+      ?.thumbnailUrl,
+    null,
+  );
 
   await deleteHistoryEntry(newerEntry.id);
 
-  assert.deepEqual(await getHistoryEntries(), [olderEntry]);
+  assert.deepEqual(await getHistoryEntries(), [olderEntry, legacyEntry]);
 });
 
 test("history storage rejects a full source URL", async () => {
@@ -41,6 +75,20 @@ test("history storage rejects a full source URL", async () => {
       source: "https://youtube.com/watch?v=private-token",
       format: "MP4 · 720p",
       completedAt: "2026-12-12T09:00:00.000Z",
+      thumbnailUrl: null,
+    }),
+    /métadonnées.*invalides/i,
+  );
+});
+
+test("history storage rejects unapproved thumbnail URLs", async () => {
+  await assert.rejects(
+    addHistoryEntry({
+      title: "Video",
+      source: "youtube.com",
+      format: "MP4 · 720p",
+      completedAt: "2026-12-12T09:00:00.000Z",
+      thumbnailUrl: "https://evil.example/thumbnail.jpg",
     }),
     /métadonnées.*invalides/i,
   );

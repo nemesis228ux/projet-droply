@@ -1,4 +1,5 @@
 import type { HistoryEntry } from "../types/app";
+import { isSafeThumbnailUrl } from "./safeThumbnailUrl.ts";
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">;
 
@@ -85,27 +86,42 @@ function transactionComplete(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-function isHistoryEntry(value: unknown): value is HistoryEntry {
+function normalizeHistoryEntry(value: unknown): HistoryEntry | null {
   if (typeof value !== "object" || value === null) {
-    return false;
+    return null;
   }
 
   const entry = value as Record<string, unknown>;
-  return (
-    Number.isSafeInteger(entry.id) &&
-    typeof entry.title === "string" &&
-    entry.title.length > 0 &&
-    entry.title.length <= 200 &&
-    typeof entry.source === "string" &&
-    entry.source.length > 0 &&
-    entry.source.length <= 253 &&
-    !/[/:?#@]/.test(entry.source) &&
-    typeof entry.format === "string" &&
-    entry.format.length > 0 &&
-    entry.format.length <= 80 &&
-    typeof entry.completedAt === "string" &&
-    Number.isFinite(Date.parse(entry.completedAt))
-  );
+  const thumbnailUrl =
+    entry.thumbnailUrl === undefined ? null : entry.thumbnailUrl;
+  if (
+    typeof entry.id !== "number" ||
+    !Number.isSafeInteger(entry.id) ||
+    typeof entry.title !== "string" ||
+    entry.title.length === 0 ||
+    entry.title.length > 200 ||
+    typeof entry.source !== "string" ||
+    entry.source.length === 0 ||
+    entry.source.length > 253 ||
+    /[/:?#@]/.test(entry.source) ||
+    typeof entry.format !== "string" ||
+    entry.format.length === 0 ||
+    entry.format.length > 80 ||
+    typeof entry.completedAt !== "string" ||
+    !Number.isFinite(Date.parse(entry.completedAt)) ||
+    (thumbnailUrl !== null && !isSafeThumbnailUrl(thumbnailUrl))
+  ) {
+    return null;
+  }
+
+  return {
+    id: entry.id,
+    title: entry.title,
+    source: entry.source,
+    format: entry.format,
+    completedAt: entry.completedAt,
+    thumbnailUrl,
+  };
 }
 
 function validateNewEntry(entry: NewHistoryEntry): void {
@@ -120,7 +136,9 @@ function validateNewEntry(entry: NewHistoryEntry): void {
     typeof entry.format !== "string" ||
     entry.format.length === 0 ||
     entry.format.length > 80 ||
-    !Number.isFinite(Date.parse(entry.completedAt))
+    !Number.isFinite(Date.parse(entry.completedAt)) ||
+    (entry.thumbnailUrl !== null &&
+      !isSafeThumbnailUrl(entry.thumbnailUrl))
   ) {
     throw new Error("Les métadonnées de l’historique sont invalides.");
   }
@@ -135,11 +153,16 @@ export async function getHistoryEntries(): Promise<HistoryEntry[]> {
     completion,
   ]);
 
-  if (!entries.every(isHistoryEntry)) {
-    throw new Error("L’historique local contient des données invalides.");
+  const normalizedEntries: HistoryEntry[] = [];
+  for (const entry of entries) {
+    const normalizedEntry = normalizeHistoryEntry(entry);
+    if (!normalizedEntry) {
+      throw new Error("L’historique local contient des données invalides.");
+    }
+    normalizedEntries.push(normalizedEntry);
   }
 
-  return entries.sort(
+  return normalizedEntries.sort(
     (left, right) =>
       Date.parse(right.completedAt) - Date.parse(left.completedAt),
   );
