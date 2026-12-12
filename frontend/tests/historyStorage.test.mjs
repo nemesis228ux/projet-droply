@@ -6,6 +6,7 @@ import {
   deleteHistoryEntry,
   getHistoryEntries,
 } from "../src/lib/historyStorage.ts";
+import { normalizeYouTubeContentUrl } from "../src/lib/youtubeContentUrl.ts";
 
 test("history entries persist, sort by completion time, and can be deleted", async () => {
   const olderEntry = await addHistoryEntry({
@@ -14,6 +15,7 @@ test("history entries persist, sort by completion time, and can be deleted", asy
     format: "MP4 · 720p",
     completedAt: "2026-12-11T09:00:00.000Z",
     thumbnailUrl: "https://i.ytimg.com/vi/older/video.jpg",
+    contentUrl: "https://www.youtube.com/watch?v=AbCdEf12345",
   });
   const newerEntry = await addHistoryEntry({
     title: "Newer video",
@@ -21,6 +23,7 @@ test("history entries persist, sort by completion time, and can be deleted", asy
     format: "WEBM · 1080p",
     completedAt: "2026-12-12T09:00:00.000Z",
     thumbnailUrl: null,
+    contentUrl: null,
   });
 
   const legacyDatabase = await new Promise((resolve, reject) => {
@@ -51,6 +54,7 @@ test("history entries persist, sort by completion time, and can be deleted", asy
     legacyEntry.thumbnailUrl,
     null,
   );
+  assert.equal(legacyEntry.contentUrl, null);
 
   const moduleAfterReload = await import(
     `${new URL("../src/lib/historyStorage.ts", import.meta.url).href}?reload`
@@ -76,6 +80,7 @@ test("history storage rejects a full source URL", async () => {
       format: "MP4 · 720p",
       completedAt: "2026-12-12T09:00:00.000Z",
       thumbnailUrl: null,
+      contentUrl: null,
     }),
     /métadonnées.*invalides/i,
   );
@@ -89,8 +94,40 @@ test("history storage rejects unapproved thumbnail URLs", async () => {
       format: "MP4 · 720p",
       completedAt: "2026-12-12T09:00:00.000Z",
       thumbnailUrl: "https://evil.example/thumbnail.jpg",
+      contentUrl: null,
     }),
     /métadonnées.*invalides/i,
+  );
+});
+
+test("normalizes supported YouTube video URLs without extra parameters", () => {
+  assert.equal(
+    normalizeYouTubeContentUrl(
+      "https://www.youtube.com/watch?v=AbCdEf12345&si=tracking-token",
+    ),
+    "https://www.youtube.com/watch?v=AbCdEf12345",
+  );
+  assert.equal(
+    normalizeYouTubeContentUrl("https://youtu.be/AbCdEf12345?feature=shared"),
+    "https://www.youtube.com/watch?v=AbCdEf12345",
+  );
+  assert.equal(
+    normalizeYouTubeContentUrl(
+      "https://www.youtube.com/shorts/AbCdEf12345?feature=share",
+    ),
+    "https://www.youtube.com/watch?v=AbCdEf12345",
+  );
+  assert.equal(
+    normalizeYouTubeContentUrl(
+      "https://youtube.com.evil.example/watch?v=AbCdEf12345",
+    ),
+    null,
+  );
+  assert.equal(
+    normalizeYouTubeContentUrl(
+      "https://user@youtube.com/watch?v=AbCdEf12345",
+    ),
+    null,
   );
 });
 

@@ -1,9 +1,10 @@
-import { Check, FileVideo2, Trash2 } from "lucide-react";
+import { Check, FileVideo2, RotateCcw, Trash2 } from "lucide-react";
 import type { HistoryEntry } from "../../types/app";
 import { ContentThumbnail } from "../content/ContentThumbnail";
 
 type HistoryItemProps = {
   entry: HistoryEntry;
+  onReuse?: (url: string) => void;
   onDelete?: (id: number) => void;
   deleteDisabled?: boolean;
 };
@@ -15,9 +16,12 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
 
 export function HistoryItem({
   entry,
+  onReuse,
   onDelete,
   deleteDisabled = false,
 }: Readonly<HistoryItemProps>) {
+  const contentUrl = entry.contentUrl;
+
   return (
     <article className="flex min-w-0 items-center gap-2.5 border-b border-[#e8edf4] py-3 last:border-0 dark:border-[#2b374a] max-[650px]:gap-2">
       {entry.thumbnailUrl ? (
@@ -49,6 +53,16 @@ export function HistoryItem({
             {dateFormatter.format(new Date(entry.completedAt))}
           </time>
         </div>
+        {contentUrl && onReuse && (
+          <button
+            type="button"
+            className="mt-1 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-md bg-[#2366f1]/10 px-2.5 text-base font-semibold text-[#2366f1] transition-colors hover:bg-[#2366f1]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2366f1] dark:text-[#8eb0ff]"
+            onClick={() => onReuse(contentUrl)}
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+            Réanalyser dans Droply
+          </button>
+        )}
       </div>
       <Check
         className="shrink-0 text-[#1c9a6d]"

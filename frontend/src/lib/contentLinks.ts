@@ -11,7 +11,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function getApiBaseUrl(): string {
-  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
+  let apiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+  while (apiBaseUrl?.endsWith("/")) {
+    apiBaseUrl = apiBaseUrl.slice(0, -1);
+  }
   if (!apiBaseUrl) {
     throw new Error("L’API n’est pas configurée pour cette application.");
   }

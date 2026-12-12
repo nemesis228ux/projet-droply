@@ -1,21 +1,26 @@
 import type { ContentOptions, HistoryEntry } from "@/types/app";
 import { Clock3, Info } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ContentOptionsPanel } from "../components/content/ContentOptionsPanel";
 import { HistoryItem } from "../components/history/HistoryItem";
 import { UrlEntryForm } from "../components/UrlEntryForm";
 import type { DownloadProgress } from "../lib/contentLinks";
 import { downloadContent, getContentOptions } from "../lib/contentLinks";
 import { addHistoryEntry, getHistoryEntries } from "../lib/historyStorage";
+import { normalizeYouTubeContentUrl } from "../lib/youtubeContentUrl";
 
 type DashboardPageProps = {
   url: string;
   onUrlChange: (value: string) => void;
+  autoAnalyzeUrl: string | null;
+  onAutoAnalyzeStarted: () => void;
 };
 
 export function DashboardPage({
   url,
   onUrlChange,
+  autoAnalyzeUrl,
+  onAutoAnalyzeStarted,
 }: Readonly<DashboardPageProps>) {
   const [contentOptions, setContentOptions] = useState<ContentOptions | null>(
     null,
@@ -31,6 +36,7 @@ export function DashboardPage({
     useState<DownloadProgress | null>(null);
   const [recentHistory, setRecentHistory] = useState<HistoryEntry[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const handledAutoAnalyzeUrl = useRef<string | null>(null);
 
   useEffect(() => {
     let isCurrent = true;
@@ -53,7 +59,7 @@ export function DashboardPage({
     };
   }, []);
 
-  const analyzeContent = async () => {
+  const analyzeContent = useCallback(async () => {
     setIsAnalyzing(true);
     setAnalysisError(null);
     setDownloadError(null);
@@ -72,7 +78,16 @@ export function DashboardPage({
     } finally {
       setIsAnalyzing(false);
     }
-  };
+  }, [url]);
+
+  useEffect(() => {
+    if (!autoAnalyzeUrl || handledAutoAnalyzeUrl.current === autoAnalyzeUrl) {
+      return;
+    }
+    handledAutoAnalyzeUrl.current = autoAnalyzeUrl;
+    onAutoAnalyzeStarted();
+    void analyzeContent();
+  }, [analyzeContent, autoAnalyzeUrl, onAutoAnalyzeStarted]);
 
   const downloadSelectedFormat = async () => {
     if (!selectedFormatId) {
@@ -105,6 +120,7 @@ export function DashboardPage({
           }`,
           completedAt: new Date().toISOString(),
           thumbnailUrl: contentOptions.thumbnail_url,
+          contentUrl: normalizeYouTubeContentUrl(url),
         });
         setRecentHistory((entries) =>
           [entry, ...entries.filter((item) => item.id !== entry.id)].slice(

@@ -1,5 +1,6 @@
 import type { HistoryEntry } from "../types/app";
 import { isSafeThumbnailUrl } from "./safeThumbnailUrl.ts";
+import { normalizeYouTubeContentUrl } from "./youtubeContentUrl.ts";
 
 export type NewHistoryEntry = Omit<HistoryEntry, "id">;
 
@@ -94,6 +95,8 @@ function normalizeHistoryEntry(value: unknown): HistoryEntry | null {
   const entry = value as Record<string, unknown>;
   const thumbnailUrl =
     entry.thumbnailUrl === undefined ? null : entry.thumbnailUrl;
+  const contentUrl =
+    entry.contentUrl === undefined ? null : entry.contentUrl;
   if (
     typeof entry.id !== "number" ||
     !Number.isSafeInteger(entry.id) ||
@@ -109,7 +112,10 @@ function normalizeHistoryEntry(value: unknown): HistoryEntry | null {
     entry.format.length > 80 ||
     typeof entry.completedAt !== "string" ||
     !Number.isFinite(Date.parse(entry.completedAt)) ||
-    (thumbnailUrl !== null && !isSafeThumbnailUrl(thumbnailUrl))
+    (thumbnailUrl !== null && !isSafeThumbnailUrl(thumbnailUrl)) ||
+    (contentUrl !== null && typeof contentUrl !== "string") ||
+    (typeof contentUrl === "string" &&
+      normalizeYouTubeContentUrl(contentUrl) !== contentUrl)
   ) {
     return null;
   }
@@ -121,6 +127,7 @@ function normalizeHistoryEntry(value: unknown): HistoryEntry | null {
     format: entry.format,
     completedAt: entry.completedAt,
     thumbnailUrl,
+    contentUrl,
   };
 }
 
@@ -138,7 +145,9 @@ function validateNewEntry(entry: NewHistoryEntry): void {
     entry.format.length > 80 ||
     !Number.isFinite(Date.parse(entry.completedAt)) ||
     (entry.thumbnailUrl !== null &&
-      !isSafeThumbnailUrl(entry.thumbnailUrl))
+      !isSafeThumbnailUrl(entry.thumbnailUrl)) ||
+    (entry.contentUrl !== null &&
+      normalizeYouTubeContentUrl(entry.contentUrl) !== entry.contentUrl)
   ) {
     throw new Error("Les métadonnées de l’historique sont invalides.");
   }

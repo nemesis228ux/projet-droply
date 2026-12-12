@@ -7,7 +7,11 @@ import {
 } from "../lib/historyStorage";
 import type { HistoryEntry } from "../types/app";
 
-export function HistoryPage() {
+type HistoryPageProps = {
+  onReuse: (url: string) => void;
+};
+
+export function HistoryPage({ onReuse }: Readonly<HistoryPageProps>) {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [search, setSearch] = useState("");
   const [formatFilter, setFormatFilter] = useState("all");
@@ -187,6 +191,7 @@ export function HistoryPage() {
             <HistoryItem
               entry={entry}
               key={entry.id}
+              onReuse={onReuse}
               onDelete={(id) => void handleDelete(id)}
               deleteDisabled={isDeleting}
             />
@@ -198,8 +203,9 @@ export function HistoryPage() {
         <Info className="mt-px shrink-0" size={17} aria-hidden="true" />
         <p className="text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
           Seuls le titre, le domaine, le format et la date des téléchargements
-          réussis sont gardés ici. L’URL complète et les fichiers ne sont pas
-          enregistrés; ces données ne sont ni envoyées au serveur ni synchronisées.
+          réussis, ainsi qu’un lien YouTube normalisé pour les relancer, sont
+          gardés ici. Le lien reste local et n’est envoyé au serveur qu’après
+          une action de votre part; les fichiers ne sont pas conservés.
         </p>
       </div>
     </section>
