@@ -325,12 +325,13 @@ bounded result types, `youtube_network.py` owns guarded outbound transport,
 `youtube_metadata.py` extracts and sanitizes provider metadata, and
 `youtube_options_worker.py` implements the bounded subprocess protocol.
 
-The adapter uses HTTPS only, a fixed host allowlist (including scoped
-`googlevideo.com` subdomains for format manifests and media), redirect
-revalidation, public-IP validation, and a connection pinned to the validated
-address. It disables environment proxies and uses only the guarded urllib
-request handler. Do not broaden the allowlist or enable another yt-dlp network
-handler without equivalent redirect and destination controls.
+The adapter uses HTTPS only, a fixed host allowlist (including the exact
+`www.google.com` host and scoped `googlevideo.com` subdomains for format
+manifests and media), redirect revalidation, public-IP validation, and a
+connection pinned to the validated address. It disables environment proxies
+and uses only the guarded urllib request handler. Do not broaden the allowlist
+or enable another yt-dlp network handler without equivalent redirect and
+destination controls.
 
 If a provider's documented workflow cannot be implemented without weakening
 these controls, do not support that provider in the MVP.

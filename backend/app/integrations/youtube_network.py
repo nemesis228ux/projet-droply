@@ -18,6 +18,7 @@ _YOUTUBE_OUTBOUND_HOSTS = {
     "youtu.be",
     "youtubei.googleapis.com",
     "manifest.googlevideo.com",
+    "www.google.com",
 }
 _DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
