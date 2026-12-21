@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 _ANALYSIS_TIMEOUT_SECONDS = 25
 _ANALYSIS_CONCURRENCY = BoundedSemaphore(1)
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
-_SAFE_DIAGNOSTIC_CODE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+_SAFE_DIAGNOSTIC_CODE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,97}")
 
 
 def get_youtube_options(
