@@ -15,6 +15,8 @@ Les miniatures affichées proviennent uniquement d'URL HTTPS de l'hôte exact `i
 
 Le transfert reçoit uniquement le lien de contenu et un identifiant de format, jamais une URL de flux. Le backend revalide ce format, limite la taille réelle à 100 Mo, le temps à 180 secondes et la concurrence à une opération par processus. Les fichiers sont temporaires et nettoyés après l'envoi ou l'échec. Le frontend ne met pas en cache les réponses binaires. N'utiliser que des contenus autorisés; aucun DRM ni contrôle d'accès n'est contourné.
 
+Le service worker ne met en cache que la coquille statique de l'application et ses ressources locales `/assets/`. Il ignore les requêtes non-GET, celles avec un en-tête Range et les origines différentes; les routes API et les fichiers privés ou téléchargés ne sont jamais mis en cache. Hors ligne, une navigation reçoit uniquement la page applicative déjà mise en cache; l'analyse et les téléchargements restent indisponibles.
+
 ## Fichiers temporaires
 
 - Utiliser un emplacement temporaire contrôlé.

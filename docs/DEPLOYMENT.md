@@ -18,6 +18,10 @@ Ce guide vise un MVP étudiant/démonstration. Vérifier les conditions, quotas 
 5. Définir `VITE_API_BASE_URL` avec l'URL HTTPS publique du backend Render.
 6. Configurer le fallback SPA si le routage client l'exige.
 7. Vérifier que le dépôt et l'usage respectent les conditions de Vercel Hobby.
+8. Servir `manifest.webmanifest`, `service-worker.js` et les icônes à la racine
+   du domaine en HTTPS; vérifier l'installation et le shell hors ligne après
+   un premier chargement connecté. Un nouveau déploiement met à jour le cache
+   du shell avec la version suivante du service worker.
 
 Aucun secret ne doit être préfixé par `VITE_`.
 
@@ -53,6 +57,8 @@ Concevoir le MVP avec des traitements courts et bornés, une faible concurrence,
 - Le binaire FFmpeg est disponible dans l'environnement de build et d'exécution.
 - Nettoyage des fichiers temporaires testé.
 - Historique vérifié dans plusieurs navigateurs et après rechargement.
+- Installation PWA et navigation du shell hors ligne vérifiées sur les
+  navigateurs/appareils ciblés. L'analyse et le téléchargement restent en ligne.
 - Aucune donnée d'historique envoyée à l'API.
 - Tester le comportement après redémarrage du service.
 - Rate limiting sur les routes importantes
