@@ -1,3 +1,4 @@
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -6,7 +7,9 @@ class Settings(BaseSettings):
     APP_ENV: str
     DEBUG: bool = True
     API_PREFIX: str
-    API_PORT: int
+    API_PORT: int = Field(
+        validation_alias=AliasChoices("PORT", "API_PORT"),
+    )
     START_PERIOD: int
     APP_VERSION: str
     CORS_ORIGINS: str

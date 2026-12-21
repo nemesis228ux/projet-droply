@@ -1,13 +1,24 @@
-import { Moon, ShieldCheck, Sun } from 'lucide-react'
+import { Download, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import type { Theme } from '../types/app'
 
 type SettingsPageProps = {
   theme: Theme
   onThemeChange: (theme: Theme) => void
+  canInstall: boolean
+  isInstalled: boolean
+  installError: string | null
+  onInstall: () => void
 }
 
-export function SettingsPage({ theme, onThemeChange }: Readonly<SettingsPageProps>) {
+export function SettingsPage({
+  theme,
+  onThemeChange,
+  canInstall,
+  isInstalled,
+  installError,
+  onInstall,
+}: Readonly<SettingsPageProps>) {
   return (
     <section className="grid max-w-195 gap-3.5">
       <header className="mb-1.25">
@@ -67,6 +78,42 @@ export function SettingsPage({ theme, onThemeChange }: Readonly<SettingsPageProp
         </p>
       </section>
 
+      <section className="rounded-xl border border-[#e8edf4] bg-white p-4 shadow-[0_3px_12px_#20345a08] dark:border-[#2b374a] dark:bg-[#171f2e] min-[561px]:p-4.75">
+        <span className="text-base font-extrabold tracking-[1.15px] text-[#4774c9] dark:text-[#8eb0ff]">
+          APPLICATION
+        </span>
+        <h2 className="mt-1.75 text-base font-bold text-[#192338] dark:text-[#edf2fb]">
+          {isInstalled ? 'Droply est installé' : 'Installer Droply'}
+        </h2>
+        <p className="mt-1.25 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
+          Accédez à Droply depuis l’écran d’accueil. L’interface peut s’ouvrir
+          hors ligne; l’analyse et les téléchargements nécessitent une connexion.
+        </p>
+        {canInstall ? (
+          <Button
+            className="mt-3 min-h-11 gap-2 border-[#2366f1] bg-[#2366f1] text-white hover:bg-[#1d56d4]"
+            type="button"
+            onClick={onInstall}
+          >
+            <Download size={17} aria-hidden="true" />
+            Installer l’application
+          </Button>
+        ) : !isInstalled ? (
+          <p className="mt-3 rounded-lg bg-[#f7f9fc] p-3 text-base leading-relaxed text-[#748197] dark:bg-[#111724] dark:text-[#a0aec2]">
+            Pour l’installer, utilisez le menu de votre navigateur et choisissez
+            « Installer l’application » ou « Ajouter à l’écran d’accueil ».
+          </p>
+        ) : null}
+        {installError && (
+          <p
+            className="mt-3 rounded-lg border border-[#f2c8c8] bg-[#fff6f6] p-3 text-base text-[#9b3434] dark:border-[#613737] dark:bg-[#321f24] dark:text-[#ffb4b4]"
+            role="alert"
+          >
+            {installError}
+          </p>
+        )}
+      </section>
+
       <section className="rounded-xl border border-[#e8edf4] bg-white p-4 pb-1.25 shadow-[0_3px_12px_#20345a08] dark:border-[#2b374a] dark:bg-[#171f2e] min-[561px]:p-4.75 min-[561px]:pb-1.25">
         <div className="mb-2.5">
           <span className="text-base font-extrabold tracking-[1.15px] text-[#4774c9] dark:text-[#8eb0ff]">
@@ -85,7 +132,8 @@ export function SettingsPage({ theme, onThemeChange }: Readonly<SettingsPageProp
               Historique local
             </strong>
             <p className="mt-1 text-base leading-relaxed text-[#748197] dark:text-[#a0aec2]">
-              Vos opérations restent sur cet appareil et ne sont pas envoyées à l’API.
+              Vos opérations restent sur cet appareil. Un lien n’est transmis à
+              l’API que si vous relancez une analyse ou un téléchargement.
             </p>
           </div>
         </div>

@@ -76,7 +76,7 @@ Critère : l'historique persiste après rechargement sur le même navigateur et 
 - Manifest et icônes.
 - Service worker / shell hors ligne.
 - Installation sur navigateurs ciblés.
-- Ne pas mettre en cache les fichiers privés ni les réponses de téléchargement.
+- Mettre uniquement le shell et ses ressources statiques en cache; exclure explicitement les API, fichiers privés, miniatures et réponses de téléchargement.
 
 Critère : installation et navigation de base vérifiées sur appareils ciblés.
 

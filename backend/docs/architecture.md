@@ -120,8 +120,8 @@ responsibilities; it is not permission to reorganize existing code.
 - `app/repositories/`: adapter wrappers around integration/data operations
   when the service needs a repository boundary. No database repository is
   required for user history in the MVP.
-- `app/core/`: Pydantic settings, logging, rate limiting, concurrency controls,
-  and shared runtime configuration.
+- `app/core/`: Pydantic settings, logging, concurrency controls, and shared
+  runtime configuration.
 - `app/settings/`: application lifespan, startup/shutdown setup, and CORS
   configuration, following the scaffold.
 - `tests/`: focused API, service, utility, and integration protocol tests.
@@ -387,12 +387,16 @@ placeholder values. `backend/.env` is local-only and must never be committed.
 
 ## 10. Rate limiting and resource protection
 
-Use the existing rate-limiting facilities in `app/core/` and the project's
-dependency wiring.
+The current scaffold has process-level concurrency controls but no per-client
+rate limiter. Do not trust `X-Forwarded-For` or another forwarded client address
+until the proxy that supplies it has been verified and configured as trusted.
+Per-client rate limiting is deferred until the client-IP source on the deployed
+Render service can be verified.
 
-At minimum, expensive analysis and download operations need:
+Expensive analysis and download operations require:
 
-- per-client request rate limits;
+- per-client request rate limits once a trustworthy client-IP source is
+  established;
 - a bounded number of simultaneous operations;
 - maximum input length;
 - maximum output size;
@@ -400,10 +404,9 @@ At minimum, expensive analysis and download operations need:
 - bounded redirect count;
 - bounded memory use and streaming where possible.
 
-The limits must be configurable and conservative enough for Render Free.
-Do not assume that an in-memory limiter is globally shared across multiple
-instances. The MVP should be explicit that per-process limits are best-effort
-and that Render Free is not a high-concurrency production environment.
+The existing concurrency controls are per process. Do not describe the API as
+rate-limited by client until the deferred limiter has been implemented and
+verified. Render Free is not a high-concurrency production environment.
 
 ## 11. Logging and privacy
 

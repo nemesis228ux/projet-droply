@@ -301,9 +301,12 @@ store, or synchronize that history.
 
 ## 14. Rate limiting and resource protection
 
-Use the existing rate-limiting and dependency facilities in the scaffold.
-
-Apply conservative limits to expensive endpoints:
+The current scaffold has process-level concurrency controls but no per-client
+rate limiter. Do not trust `X-Forwarded-For` or another forwarded client address
+until the proxy that supplies it has been verified and configured as trusted.
+Per-client rate limiting is deferred until the client-IP source on the deployed
+Render service can be verified. Once verified, apply conservative limits to
+expensive endpoints:
 
 - requests per client over a defined interval;
 - simultaneous processing operations;
@@ -313,9 +316,9 @@ Apply conservative limits to expensive endpoints:
 - maximum redirect hops;
 - bounded memory usage.
 
-If rate limiting is in-process, document that it is per process and is not a
-globally coordinated quota across multiple instances. The MVP is not designed
-for high concurrency or guaranteed availability.
+If rate limiting is implemented in-process, document that it is per process
+and is not a globally coordinated quota across multiple instances. The MVP is
+not designed for high concurrency or guaranteed availability.
 
 ## 15. Testing conventions
 

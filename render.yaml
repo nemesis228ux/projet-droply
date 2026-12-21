@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: droply-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.15
+      - key: APP_NAME
+        value: Droply API
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: API_PREFIX
+        value: /api/v1
+      - key: START_PERIOD
+        value: "0"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: APP_VERSION
+        value: 0.1.0
+      - key: LOG_DIR
+        value: /tmp/droply-logs

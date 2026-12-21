@@ -15,6 +15,8 @@ Les miniatures affichées proviennent uniquement d'URL HTTPS de l'hôte exact `i
 
 Le transfert reçoit uniquement le lien de contenu et un identifiant de format, jamais une URL de flux. Le backend revalide ce format, limite la taille réelle à 100 Mo, le temps à 180 secondes et la concurrence à une opération par processus. Les fichiers sont temporaires et nettoyés après l'envoi ou l'échec. Le frontend ne met pas en cache les réponses binaires. N'utiliser que des contenus autorisés; aucun DRM ni contrôle d'accès n'est contourné.
 
+Le service worker ne met en cache que la coquille statique de l'application et ses ressources locales `/assets/`. Il ignore les requêtes non-GET, celles avec un en-tête Range et les origines différentes; les routes API et les fichiers privés ou téléchargés ne sont jamais mis en cache. Hors ligne, une navigation reçoit uniquement la page applicative déjà mise en cache; l'analyse et les téléchargements restent indisponibles.
+
 ## Fichiers temporaires
 
 - Utiliser un emplacement temporaire contrôlé.
@@ -29,6 +31,15 @@ Le transfert reçoit uniquement le lien de contenu et un identifiant de format, 
 - Ne pas journaliser les URL complètes, en-têtes d'authentification ou paramètres sensibles.
 - Ne pas placer de secret dans les variables `VITE_`.
 - Configurer CORS avec les origines exactes de production et de développement.
+- CORS n'autorise que les méthodes et en-têtes nécessaires, sans credentials.
+
+## Limitation des requêtes
+
+Les analyses et téléchargements sont limités à une opération simultanée par
+processus. Aucun quota par adresse IP n'est encore appliqué. Ne pas utiliser
+`X-Forwarded-For` comme identité client avant d'avoir vérifié et configuré le
+proxy de confiance qui fournit cet en-tête. Tout futur quota en mémoire sera
+local au processus et ne sera pas partagé entre instances Render.
 
 ## Usage autorisé
 
