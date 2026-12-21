@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 _ANALYSIS_TIMEOUT_SECONDS = 25
 _ANALYSIS_CONCURRENCY = BoundedSemaphore(1)
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
+_SAFE_DIAGNOSTIC_CODE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
 
 
 def get_youtube_options(
@@ -97,6 +98,24 @@ def _parse_worker_output(output: str) -> dict | YoutubeOptionsIssue:
         return YoutubeOptionsIssue.INTERNAL_ERROR
     if not isinstance(payload, dict) or payload.get("success") is not True:
         issue = payload.get("issue") if isinstance(payload, dict) else None
+        if issue == YoutubeOptionsIssue.CONTENT_UNAVAILABLE.value:
+            diagnostic_code = (
+                payload.get("diagnostic_code")
+                if isinstance(payload, dict)
+                else None
+            )
+            if (
+                isinstance(diagnostic_code, str)
+                and _SAFE_DIAGNOSTIC_CODE.fullmatch(diagnostic_code)
+            ):
+                logger.warning(
+                    "YouTube metadata extraction failed (%s)",
+                    diagnostic_code,
+                )
+            else:
+                logger.warning(
+                    "YouTube metadata extraction failed without a safe diagnostic code"
+                )
         return _worker_issue(issue)
     return payload
 
