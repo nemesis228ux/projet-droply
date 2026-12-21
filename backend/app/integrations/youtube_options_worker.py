@@ -3,6 +3,7 @@ import re
 import sys
 
 from app.integrations.youtube_metadata import extract_youtube_options, options_to_dict
+from app.integrations.youtube_network import _UnsupportedOutboundHostError
 from app.integrations.youtube_options_models import (
     YoutubeOptionsIssue,
     _ContentTooLargeError,
@@ -26,6 +27,8 @@ def _safe_exception_type(error: BaseException) -> str:
 
 
 def _diagnostic_code(error: Exception) -> str:
+    if isinstance(error, _UnsupportedOutboundHostError):
+        return error.diagnostic_code
     if isinstance(error, ValueError):
         value_error_code = _SAFE_VALUE_ERROR_CODES.get(str(error))
         if value_error_code:
@@ -34,11 +37,14 @@ def _diagnostic_code(error: Exception) -> str:
     diagnostic_code = _safe_exception_type(error)
     cause = getattr(error, "cause", None)
     if isinstance(cause, BaseException):
-        cause_code = (
-            _SAFE_VALUE_ERROR_CODES.get(str(cause))
-            if isinstance(cause, ValueError)
-            else None
-        )
+        if isinstance(cause, _UnsupportedOutboundHostError):
+            cause_code = cause.diagnostic_code
+        else:
+            cause_code = (
+                _SAFE_VALUE_ERROR_CODES.get(str(cause))
+                if isinstance(cause, ValueError)
+                else None
+            )
         diagnostic_code += f"_{cause_code or _safe_exception_type(cause)}"
     elif isinstance(cause, str):
         diagnostic_code += "_TextCause"
