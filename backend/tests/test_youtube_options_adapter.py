@@ -42,7 +42,9 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         payload = {
             "success": False,
             "issue": YoutubeOptionsIssue.CONTENT_UNAVAILABLE.value,
-            "diagnostic_code": "RequestError_UnsupportedOutboundHost",
+            "diagnostic_code": (
+                "RequestError_UnsupportedOutboundHost_consent.youtube.com"
+            ),
             "provider_message": "token=private-value",
         }
 
@@ -53,7 +55,10 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             result = _parse_worker_output(json.dumps(payload))
 
         self.assertEqual(result, YoutubeOptionsIssue.CONTENT_UNAVAILABLE)
-        self.assertIn("RequestError_UnsupportedOutboundHost", captured.output[0])
+        self.assertIn(
+            "RequestError_UnsupportedOutboundHost_consent.youtube.com",
+            captured.output[0],
+        )
         self.assertNotIn("private-value", captured.output[0])
 
         payload["diagnostic_code"] = "DownloadError https://example.com"
@@ -125,14 +130,14 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         result = json.loads(output.getvalue())
         self.assertEqual(
             result["diagnostic_code"],
-            "RequestError_UnsupportedOutboundHost_consent_youtube_com",
+            "RequestError_UnsupportedOutboundHost_consent.youtube.com",
         )
         self.assertNotIn("private provider message", output.getvalue())
         self.assertNotIn("Unsupported outbound host.", output.getvalue())
         self.assertNotIn("https://", output.getvalue())
 
     @patch("app.integrations.youtube_options_worker.extract_youtube_options")
-    def test_worker_hides_unrelated_rejected_host(
+    def test_worker_logs_only_the_rejected_hostname(
         self,
         extract_options: MagicMock,
     ) -> None:
@@ -142,7 +147,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         from yt_dlp.networking.exceptions import RequestError
 
         extract_options.side_effect = RequestError(
-            "private provider message",
+            "failed for https://private.example/path?token=value",
             cause=_UnsupportedOutboundHostError("private.example"),
         )
         output = StringIO()
@@ -156,9 +161,12 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         result = json.loads(output.getvalue())
         self.assertEqual(
             result["diagnostic_code"],
-            "RequestError_UnsupportedOutboundHost_OtherOutboundHost",
+            "RequestError_UnsupportedOutboundHost_private.example",
         )
-        self.assertNotIn("private.example", output.getvalue())
+        self.assertNotIn("https://", output.getvalue())
+        self.assertNotIn("/path", output.getvalue())
+        self.assertNotIn("token=value", output.getvalue())
+        self.assertNotIn("failed for", output.getvalue())
 
     def test_only_allows_youtube_https_hosts(self) -> None:
         for url in (
@@ -177,7 +185,13 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             _validate_youtube_url("https://consent.youtube.com/watch")
         self.assertEqual(
             error.exception.diagnostic_code,
-            "UnsupportedOutboundHost_consent_youtube_com",
+            "UnsupportedOutboundHost_consent.youtube.com",
+        )
+        with self.assertRaises(_UnsupportedOutboundHostError) as error:
+            _validate_youtube_url("https://accounts.google.com/ServiceLogin")
+        self.assertEqual(
+            error.exception.diagnostic_code,
+            "UnsupportedOutboundHost_accounts.google.com",
         )
 
         for url in (

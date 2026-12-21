@@ -19,31 +19,17 @@ _YOUTUBE_OUTBOUND_HOSTS = {
     "youtubei.googleapis.com",
     "manifest.googlevideo.com",
 }
-_SAFE_DIAGNOSTIC_HOST_ROOTS = (
-    "youtube.com",
-    "googlevideo.com",
-    "googleapis.com",
-    "youtu.be",
-)
 _DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
 
 
 class _UnsupportedOutboundHostError(ValueError):
     def __init__(self, hostname: str) -> None:
         labels = hostname.split(".")
-        is_provider_host = any(
-            hostname == root or hostname.endswith(f".{root}")
-            for root in _SAFE_DIAGNOSTIC_HOST_ROOTS
-        )
         is_safe_hostname = (
-            len(hostname) <= 72
+            len(hostname) <= 253
             and all(_DNS_LABEL.fullmatch(label) for label in labels)
         )
-        safe_hostname = (
-            hostname.replace("-", "_").replace(".", "_")
-            if is_provider_host and is_safe_hostname
-            else "OtherOutboundHost"
-        )
+        safe_hostname = hostname if is_safe_hostname else "InvalidHost"
         self.diagnostic_code = f"UnsupportedOutboundHost_{safe_hostname}"
         super().__init__("Unsupported outbound host.")
 
