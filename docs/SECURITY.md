@@ -34,9 +34,8 @@ Le service worker ne met en cache que la coquille statique de l'application et s
 - CORS n'autorise que les méthodes et en-têtes nécessaires, sans credentials.
 - Les erreurs d'analyse consignent uniquement un code de diagnostic validé,
   jamais le message brut du fournisseur ni l'URL soumise. Pour un hôte refusé,
-  ce code peut contenir le nom d'hôte normalisé uniquement s'il appartient aux
-  domaines officiels YouTube/Google concernés; les autres hôtes sont masqués.
-  Le chemin, la requête et les paramètres ne sont jamais journalisés.
+  ce code peut contenir le nom d'hôte normalisé après validation syntaxique.
+  Le schéma, le chemin, la requête et les paramètres ne sont jamais journalisés.
 
 ## Limitation des requêtes
 
