@@ -105,6 +105,38 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
         self.assertNotIn("private provider message", output.getvalue())
         self.assertNotIn("private token value", output.getvalue())
 
+    def test_worker_maps_download_error_to_safe_provider_category(self) -> None:
+        from app.integrations.youtube_options_worker import _diagnostic_code
+        from yt_dlp.utils import DownloadError, ExtractorError
+
+        provider_error = ExtractorError(
+            "private provider message",
+            video_id="private-video-id",
+            ie="Youtube",
+        )
+        provider_error.orig_msg = (
+            "HTTP Error 403: Forbidden at "
+            "https://private.example/path?token=secret"
+        )
+        download_error = DownloadError(
+            "private download message",
+            exc_info=(type(provider_error), provider_error, None),
+        )
+
+        self.assertEqual(
+            _diagnostic_code(download_error),
+            "DownloadError_ExtractorError_HTTPStatus403",
+        )
+        self.assertNotIn("private", _diagnostic_code(download_error))
+        self.assertNotIn("https", _diagnostic_code(download_error))
+        self.assertNotIn("secret", _diagnostic_code(download_error))
+
+        provider_error.orig_msg = "Sign in to confirm you're not a bot"
+        self.assertEqual(
+            _diagnostic_code(download_error),
+            "DownloadError_ExtractorError_YouTubeBotChallenge",
+        )
+
     @patch("app.integrations.youtube_options_worker.extract_youtube_options")
     def test_worker_maps_known_outbound_validation_error_safely(
         self,
