@@ -10,6 +10,7 @@ from urllib.request import Request
 from app.integrations.youtube_options_adapter import (
     YoutubeOptionsIssue,
     _ANALYSIS_CONCURRENCY,
+    _parse_worker_output,
     get_youtube_options,
 )
 from app.integrations.youtube_metadata import (
@@ -36,6 +37,60 @@ from app.integrations.youtube_options_models import (
 
 
 class YoutubeOptionsAdapterTests(unittest.TestCase):
+    def test_worker_failure_logs_only_a_safe_diagnostic_code(self) -> None:
+        payload = {
+            "success": False,
+            "issue": YoutubeOptionsIssue.CONTENT_UNAVAILABLE.value,
+            "diagnostic_code": "DownloadError",
+            "provider_message": "token=private-value",
+        }
+
+        with self.assertLogs(
+            "app.integrations.youtube_options_adapter",
+            level="WARNING",
+        ) as captured:
+            result = _parse_worker_output(json.dumps(payload))
+
+        self.assertEqual(result, YoutubeOptionsIssue.CONTENT_UNAVAILABLE)
+        self.assertIn("DownloadError", captured.output[0])
+        self.assertNotIn("private-value", captured.output[0])
+
+        payload["diagnostic_code"] = "DownloadError https://example.com"
+        with self.assertLogs(
+            "app.integrations.youtube_options_adapter",
+            level="WARNING",
+        ) as captured:
+            _parse_worker_output(json.dumps(payload))
+
+        self.assertNotIn("example.com", captured.output[0])
+        self.assertIn("without a safe diagnostic code", captured.output[0])
+
+    @patch("app.integrations.youtube_options_worker.extract_youtube_options")
+    def test_worker_failure_output_omits_raw_error_message(
+        self,
+        extract_options: MagicMock,
+    ) -> None:
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from app.integrations.youtube_options_worker import _run_worker
+
+        extract_options.side_effect = ValueError("private token value")
+        output = StringIO()
+        request = StringIO(
+            json.dumps({"url": "https://youtube.com/watch?v=abc"})
+        )
+
+        with patch("sys.stdin", request), redirect_stdout(output):
+            _run_worker()
+
+        result = json.loads(output.getvalue())
+        self.assertEqual(
+            result["issue"],
+            YoutubeOptionsIssue.CONTENT_UNAVAILABLE.value,
+        )
+        self.assertEqual(result["diagnostic_code"], "ValueError")
+        self.assertNotIn("private token value", output.getvalue())
+
     def test_only_allows_youtube_https_hosts(self) -> None:
         for url in (
             "https://youtube.com/watch?v=abc",

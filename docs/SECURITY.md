@@ -32,6 +32,8 @@ Le service worker ne met en cache que la coquille statique de l'application et s
 - Ne pas placer de secret dans les variables `VITE_`.
 - Configurer CORS avec les origines exactes de production et de développement.
 - CORS n'autorise que les méthodes et en-têtes nécessaires, sans credentials.
+- Les erreurs d'analyse consignent uniquement un code de diagnostic validé,
+  jamais le message brut du fournisseur ni l'URL soumise.
 
 ## Limitation des requêtes
 
