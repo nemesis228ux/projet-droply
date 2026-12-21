@@ -1,5 +1,6 @@
 import http.client
 import ipaddress
+import re
 import socket
 import urllib.request
 from urllib.parse import urlsplit
@@ -18,6 +19,33 @@ _YOUTUBE_OUTBOUND_HOSTS = {
     "youtubei.googleapis.com",
     "manifest.googlevideo.com",
 }
+_SAFE_DIAGNOSTIC_HOST_ROOTS = (
+    "youtube.com",
+    "googlevideo.com",
+    "googleapis.com",
+    "youtu.be",
+)
+_DNS_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+
+
+class _UnsupportedOutboundHostError(ValueError):
+    def __init__(self, hostname: str) -> None:
+        labels = hostname.split(".")
+        is_provider_host = any(
+            hostname == root or hostname.endswith(f".{root}")
+            for root in _SAFE_DIAGNOSTIC_HOST_ROOTS
+        )
+        is_safe_hostname = (
+            len(hostname) <= 72
+            and all(_DNS_LABEL.fullmatch(label) for label in labels)
+        )
+        safe_hostname = (
+            hostname.replace("-", "_").replace(".", "_")
+            if is_provider_host and is_safe_hostname
+            else "OtherOutboundHost"
+        )
+        self.diagnostic_code = f"UnsupportedOutboundHost_{safe_hostname}"
+        super().__init__("Unsupported outbound host.")
 
 
 def _validate_youtube_url(url: str) -> str:
@@ -46,7 +74,7 @@ def _validate_youtube_url(url: str) -> str:
         normalized_host not in _YOUTUBE_OUTBOUND_HOSTS
         and not normalized_host.endswith(".googlevideo.com")
     ):
-        raise ValueError("Unsupported outbound host.")
+        raise _UnsupportedOutboundHostError(normalized_host)
 
     return normalized_host
 
