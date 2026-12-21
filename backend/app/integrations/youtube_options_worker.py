@@ -9,6 +9,11 @@ from app.integrations.youtube_options_models import (
 )
 
 _SAFE_EXCEPTION_TYPE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
+_SAFE_VALUE_ERROR_CODES = {
+    "Unsupported outbound URL.": "UnsupportedOutboundURL",
+    "Unsupported outbound host.": "UnsupportedOutboundHost",
+    "Unsupported outbound request method.": "UnsupportedOutboundMethod",
+}
 
 
 def _safe_exception_type(error: BaseException) -> str:
@@ -21,10 +26,20 @@ def _safe_exception_type(error: BaseException) -> str:
 
 
 def _diagnostic_code(error: Exception) -> str:
+    if isinstance(error, ValueError):
+        value_error_code = _SAFE_VALUE_ERROR_CODES.get(str(error))
+        if value_error_code:
+            return value_error_code
+
     diagnostic_code = _safe_exception_type(error)
     cause = getattr(error, "cause", None)
     if isinstance(cause, BaseException):
-        diagnostic_code += f"_{_safe_exception_type(cause)}"
+        cause_code = (
+            _SAFE_VALUE_ERROR_CODES.get(str(cause))
+            if isinstance(cause, ValueError)
+            else None
+        )
+        diagnostic_code += f"_{cause_code or _safe_exception_type(cause)}"
     elif isinstance(cause, str):
         diagnostic_code += "_TextCause"
     return diagnostic_code
