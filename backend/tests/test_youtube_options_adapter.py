@@ -177,6 +177,7 @@ class YoutubeOptionsAdapterTests(unittest.TestCase):
             "https://youtubei.googleapis.com/youtubei/v1/player",
             "https://manifest.googlevideo.com/api/manifest/hls_variant",
             "https://r1---sn.googlevideo.com/video",
+            "https://www.google.com/",
         ):
             with self.subTest(url=url):
                 self.assertTrue(_validate_youtube_url(url))

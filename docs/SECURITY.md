@@ -9,7 +9,7 @@
 - Appliquer des délais, limites de taille et limites de redirections.
 - Ne pas exposer le backend comme proxy URL générique.
 
-L'analyse et le transfert YouTube utilisent HTTPS, revalident chaque redirection, vérifient les IP publiques et épinglent la connexion à l'adresse validée. Les requêtes média internes peuvent viser des sous-domaines de `googlevideo.com`; aucun hôte arbitraire soumis par l'utilisateur n'est accepté. Les proxys d'environnement sont désactivés et les réponses de métadonnées restent limitées à 10 Mio.
+L'analyse et le transfert YouTube utilisent HTTPS, revalident chaque redirection, vérifient les IP publiques et épinglent la connexion à l'adresse validée. Les requêtes média peuvent viser des sous-domaines de `googlevideo.com`; l'hôte `www.google.com` est autorisé exactement, sans wildcard sur `google.com`. Aucun hôte arbitraire soumis par l'utilisateur n'est accepté. Les proxys d'environnement sont désactivés et les réponses de métadonnées restent limitées à 10 Mio.
 
 Les miniatures affichées proviennent uniquement d'URL HTTPS de l'hôte exact `i.ytimg.com`, validées côté backend et revalidées côté frontend. Le navigateur contacte cet hôte directement pour charger l'image; l'en-tête référent est désactivé. Une URL de miniature approuvée peut être conservée dans l'historique IndexedDB local, mais n'est jamais envoyée au backend. L'historique peut aussi conserver une URL YouTube canonique, limitée à l'identifiant de la vidéo et sans paramètres de suivi; elle reste locale jusqu'à une action explicite de réanalyse ou de téléchargement. Aucun de ces liens n'est utilisé comme destination de requête arbitraire par le backend.
 
