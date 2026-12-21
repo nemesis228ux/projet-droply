@@ -8,7 +8,26 @@ from app.integrations.youtube_options_models import (
     _ContentTooLargeError,
 )
 
-_SAFE_DIAGNOSTIC_CODE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
+_SAFE_EXCEPTION_TYPE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
+
+
+def _safe_exception_type(error: BaseException) -> str:
+    error_type = type(error).__name__
+    return (
+        error_type
+        if _SAFE_EXCEPTION_TYPE.fullmatch(error_type)
+        else "UnexpectedError"
+    )
+
+
+def _diagnostic_code(error: Exception) -> str:
+    diagnostic_code = _safe_exception_type(error)
+    cause = getattr(error, "cause", None)
+    if isinstance(cause, BaseException):
+        diagnostic_code += f"_{_safe_exception_type(cause)}"
+    elif isinstance(cause, str):
+        diagnostic_code += "_TextCause"
+    return diagnostic_code
 
 
 def _run_worker() -> None:
@@ -30,15 +49,10 @@ def _run_worker() -> None:
             "issue": YoutubeOptionsIssue.CONTENT_TOO_LARGE.value,
         }
     except Exception as error:
-        error_type = type(error).__name__
         result = {
             "success": False,
             "issue": YoutubeOptionsIssue.CONTENT_UNAVAILABLE.value,
-            "diagnostic_code": (
-                error_type
-                if _SAFE_DIAGNOSTIC_CODE.fullmatch(error_type)
-                else "UnexpectedError"
-            ),
+            "diagnostic_code": _diagnostic_code(error),
         }
     print(json.dumps(result, separators=(",", ":")))
 
