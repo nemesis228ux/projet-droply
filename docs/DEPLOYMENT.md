@@ -11,30 +11,32 @@ Ce guide vise un MVP étudiant/démonstration. Vérifier les conditions, quotas 
 
 ## Vercel
 
-1. Importer le dépôt Git.
-2. Définir `frontend/` comme Root Directory.
-3. Utiliser la commande de build définie par le projet, généralement `npm run build`.
-4. Définir le répertoire de sortie Vite, généralement `dist`.
-5. Définir `VITE_API_BASE_URL` avec l'URL HTTPS publique du backend Render.
-6. Configurer le fallback SPA si le routage client l'exige.
-7. Vérifier que le dépôt et l'usage respectent les conditions de Vercel Hobby.
-8. Servir `manifest.webmanifest`, `service-worker.js` et les icônes à la racine
-   du domaine en HTTPS; vérifier l'installation et le shell hors ligne après
-   un premier chargement connecté. Un nouveau déploiement met à jour le cache
-   du shell avec la version suivante du service worker.
+1. Importer le dépôt Git et définir `frontend/` comme Root Directory.
+2. Garder la détection Vite de Vercel ou définir `npm run build` et `dist`.
+3. Déployer une première fois pour obtenir l'origine HTTPS exacte du frontend.
+4. Définir `VITE_API_BASE_URL` sur l'URL HTTPS du backend, avec le préfixe API
+   complet, par exemple `https://<service>.onrender.com/api/v1`, puis redéployer.
+5. Le fichier `frontend/vercel.json` désactive le cache CDN/navigateur pour
+   `service-worker.js` et `manifest.webmanifest`, afin que les mises à jour PWA
+   soient vérifiées au prochain chargement.
+6. Vérifier que le dépôt et l'usage respectent les conditions de Vercel Hobby.
+7. Vérifier installation et shell hors ligne après un premier chargement
+   connecté; l'analyse et le téléchargement restent en ligne.
 
 Aucun secret ne doit être préfixé par `VITE_`.
 
 ## Render
 
-1. Créer un Web Service gratuit relié au dépôt.
-2. Définir `backend/` comme Root Directory si le dépôt est un monorepo.
-3. Configurer la commande d'installation selon le gestionnaire de dépendances du scaffold.
-4. Configurer la commande de démarrage en vérifiant le vrai module FastAPI. Exemple à adapter : `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-5. Ajouter les variables d'environnement backend.
-6. Configurer les origines CORS exactes du frontend.
-7. Vérifier `/health` après déploiement.
-8. Conserver `imageio-ffmpeg` dans les dépendances backend : sa wheel fournit
+1. Créer le Web Service depuis le Blueprint `render.yaml` à la racine du dépôt;
+   le service utilise `backend/` comme Root Directory et le plan `free`.
+2. Le Blueprint épingle Python `3.13.15` avec `PYTHON_VERSION`, installe
+   `backend/requirements.txt` et démarre par
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+3. À la demande du Blueprint, saisir `CORS_ORIGINS` comme origine HTTPS exacte
+   du frontend, sans chemin ni barre oblique finale.
+4. Le health check configuré est `/api/v1/health` (le préfixe `/api/v1` est
+   inclus).
+5. Conserver `imageio-ffmpeg` dans les dépendances backend : sa wheel fournit
    le binaire FFmpeg utilisé pour fusionner les pistes audio/vidéo. Vérifier
    que la wheel Linux compatible est disponible lors du build Render.
 
@@ -51,7 +53,8 @@ Concevoir le MVP avec des traitements courts et bornés, une faible concurrence,
 ## Vérifications avant mise en ligne
 
 - HTTPS sur frontend et backend.
-- CORS limité aux domaines nécessaires.
+- CORS limité à l'origine frontend exacte, aux méthodes `GET`/`POST` et à
+  l'en-tête `Content-Type`; aucun credential n'est autorisé.
 - Secrets configurés dans Render, jamais commités.
 - Limites de taille/durée activées.
 - Le binaire FFmpeg est disponible dans l'environnement de build et d'exécution.
@@ -61,7 +64,10 @@ Concevoir le MVP avec des traitements courts et bornés, une faible concurrence,
   navigateurs/appareils ciblés. L'analyse et le téléchargement restent en ligne.
 - Aucune donnée d'historique envoyée à l'API.
 - Tester le comportement après redémarrage du service.
-- Rate limiting sur les routes importantes
+- Le quota par IP est différé : vérifier d'abord quelle adresse client fiable
+  l'application reçoit derrière Render. Ne pas faire confiance directement à
+  `X-Forwarded-For`; la limite actuelle est une opération simultanée par
+  processus.
 
 ## Sources officielles à vérifier
 
@@ -69,3 +75,6 @@ Concevoir le MVP avec des traitements courts et bornés, une faible concurrence,
 - Vercel limites : https://vercel.com/docs/limits
 - Render Free : https://render.com/docs/free
 - Render disques persistants : https://render.com/docs/disks
+- Render Blueprint : https://render.com/docs/blueprint-spec
+- Render version Python : https://render.com/docs/python-version
+- Vercel configuration : https://vercel.com/docs/project-configuration/vercel-json

@@ -31,6 +31,15 @@ Le service worker ne met en cache que la coquille statique de l'application et s
 - Ne pas journaliser les URL complètes, en-têtes d'authentification ou paramètres sensibles.
 - Ne pas placer de secret dans les variables `VITE_`.
 - Configurer CORS avec les origines exactes de production et de développement.
+- CORS n'autorise que les méthodes et en-têtes nécessaires, sans credentials.
+
+## Limitation des requêtes
+
+Les analyses et téléchargements sont limités à une opération simultanée par
+processus. Aucun quota par adresse IP n'est encore appliqué. Ne pas utiliser
+`X-Forwarded-For` comme identité client avant d'avoir vérifié et configuré le
+proxy de confiance qui fournit cet en-tête. Tout futur quota en mémoire sera
+local au processus et ne sera pas partagé entre instances Render.
 
 ## Usage autorisé
 

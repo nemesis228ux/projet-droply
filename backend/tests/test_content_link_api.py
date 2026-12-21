@@ -43,6 +43,91 @@ class ContentLinkApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "ok"})
 
+    def test_cors_preflight_allows_frontend_requests_only(self) -> None:
+        from app.core.config import settings
+
+        origin = settings.CORS_ORIGINS.split(",")[0].strip()
+        path = f"{self.api_prefix}/content-links/options"
+        allowed = self.client.options(
+            path,
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.headers["access-control-allow-origin"], origin)
+        self.assertNotIn("access-control-allow-credentials", allowed.headers)
+        self.assertIn("POST", allowed.headers["access-control-allow-methods"])
+        self.assertIn(
+            "content-type",
+            allowed.headers["access-control-allow-headers"].lower(),
+        )
+
+        disallowed_origin = self.client.options(
+            path,
+            headers={
+                "Origin": "https://untrusted.example",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        self.assertEqual(disallowed_origin.status_code, 400)
+        self.assertNotIn("access-control-allow-origin", disallowed_origin.headers)
+
+        disallowed_method = self.client.options(
+            path,
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "DELETE",
+            },
+        )
+        self.assertEqual(disallowed_method.status_code, 400)
+
+        disallowed_header = self.client.options(
+            path,
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
+        self.assertEqual(disallowed_header.status_code, 400)
+
+    def test_settings_accept_render_port_and_local_api_port(self) -> None:
+        import os
+        from unittest.mock import patch
+
+        from app.core.config import Settings
+
+        shared_environment = {
+            "APP_NAME": "Droply tests",
+            "APP_ENV": "test",
+            "API_PREFIX": "/api/v1",
+            "START_PERIOD": "0",
+            "APP_VERSION": "test",
+            "CORS_ORIGINS": "http://testserver",
+            "LOG_DIR": ".",
+        }
+
+        with patch.dict(
+            os.environ,
+            {**shared_environment, "PORT": "10000"},
+            clear=True,
+        ):
+            render_settings = Settings(_env_file=None)
+
+        with patch.dict(
+            os.environ,
+            {**shared_environment, "API_PORT": "8000"},
+            clear=True,
+        ):
+            local_settings = Settings(_env_file=None)
+
+        self.assertEqual(render_settings.API_PORT, 10000)
+        self.assertEqual(local_settings.API_PORT, 8000)
+
     def test_valid_selected_source_is_recognized_without_analysis(self) -> None:
         response = self.client.post(
             f"{self.api_prefix}/content-links/validate",
@@ -193,6 +278,7 @@ class ContentLinkApiTests(unittest.TestCase):
         download,
     ) -> None:
         from app.common.app_result import GenericAppResult
+        from app.core.config import settings
 
         temporary_directory = tempfile.TemporaryDirectory()
         download_path = Path(temporary_directory.name) / "droply.mp4"
@@ -212,12 +298,17 @@ class ContentLinkApiTests(unittest.TestCase):
                 "url": "https://youtube.com/watch?v=abc",
                 "format_id": "22",
             },
+            headers={"Origin": settings.CORS_ORIGINS.split(",")[0].strip()},
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content, b"video bytes")
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertIn("attachment", response.headers["content-disposition"])
+        self.assertIn(
+            "content-disposition",
+            response.headers["access-control-expose-headers"].lower(),
+        )
         self.assertFalse(Path(temporary_directory.name).exists())
         download.assert_called_once_with(
             "https://youtube.com/watch?v=abc",
